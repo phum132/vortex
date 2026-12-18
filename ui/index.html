@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vortex · Local file intelligence</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:," />
+    <script src="icons.js" defer></script>
+    <script src="sample.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+          <rect width="64" height="64" rx="17" fill="#4858f5" />
+          <path fill="white" d="M10 16h11.5l11.9 22.8-5.8 10.9zM45.5 16H56L38.8 49.7H28z" />
+          <path fill="#bacbff" d="M26 16h11.5l3.8 7.2-5.8 11.2z" /></svg
+        >Vortex
+      </div>
+      <div class="scroll">
+        <div class="eyebrow">Workspace</div>
+        <nav id="nav"></nav>
+        <div class="line"></div>
+        <div class="eyebrow">File types</div>
+        <nav id="types"></nav>
+      </div>
+      <div class="foot">
+        <button data-action="details"><i data-lucide="activity"></i>Scan details</button
+        ><button data-action="help"><i data-lucide="book-open"></i>Quick guide</button>
+        <div class="privacy">
+          <i data-lucide="shield-check"></i><span>Local only<small>Read-only workspace</small></span>
+        </div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header>
+        <div class="search">
+          <i data-lucide="search"></i
+          ><input
+            type="search"
+            id="query"
+            maxlength="160"
+            spellcheck="false"
+            placeholder="Search files or text content…"
+            aria-label="Search files or text content"
+          /><kbd>Ctrl K</kbd>
+        </div>
+        <div class="grow"></div>
+        <button id="rescan" data-action="refresh" title="Rescan folder" aria-label="Rescan folder">
+          <i data-lucide="refresh-cw"></i>
+        </button>
+        <button id="choose" data-action="choose" class="primary">
+          <i data-lucide="folder-open"></i>Choose folder
+        </button>
+      </header>
+      <main id="main"></main>
+    </div>
+    <dialog id="modal" aria-labelledby="title"></dialog>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>
