@@ -18,7 +18,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -Type Directory dist
-          Copy-Item target/release/vortex.exe,THIRD_PARTY_NOTICES.txt,docs/quickstart-th.md dist/
+          Copy-Item target/release/vortex.exe,THIRD_PARTY_NOTICES.txt,docs/quickstart-th.md,docs/quickstart-en.md dist/
           if (Test-Path target/release/WebView2Loader.dll) {
             Copy-Item target/release/WebView2Loader.dll dist/
           }

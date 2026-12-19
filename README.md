@@ -1,64 +1,89 @@
 # Vortex
 
-**โปรแกรมค้นหาไฟล์และจัดการพื้นที่บน Windows ด้วย Rust และ Tauri 2** ค้นหาชื่อและเนื้อหาภาษาไทย ตรวจไฟล์ซ้ำ เปิดดูรูปและคลิป แล้วเลือกไฟล์ที่ต้องการย้ายไปถังรีไซเคิลได้ในหน้าต่างเดียว ข้อมูลประมวลผลในเครื่อง
+[**อ่านฉบับภาษาไทย**](README.th.md) · [English quick start](docs/quickstart-en.md) · [คู่มือใช้งาน](docs/quickstart-th.md) · [Portfolio PDF 🇹🇭](docs/portfolio-th.pdf)
 
-[คู่มือใช้งาน](docs/quickstart-th.md) · [พอร์ตโฟลิโอ](docs/portfolio-th.pdf) · [ชุดทดสอบ](tests/engine.rs) · [วิธีวัดความเร็ว](examples/benchmark.rs) · [GitHub Actions](.github/workflows/ci.yml)
+[![Vortex Windows](https://github.com/phum132/vortex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/phum132/vortex/actions/workflows/ci.yml)
 
-![หน้าภาพรวมและแผนที่การใช้พื้นที่](docs/overview.png)
+**Find the files taking up space on Windows.** Vortex maps storage by file type, finds duplicate files across drives and groups similar photos. Preview pictures and seek through videos before deciding which copies to keep. Rust runs the scans locally. The Tauri 2 desktop app has a Thai interface.
 
-## ทดลองใช้
+**ค้นหาว่าอะไรใช้พื้นที่ในเครื่อง** Vortex แสดงแผนที่ขนาดไฟล์ ตรวจสำเนาข้ามไดรฟ์ และจัดกลุ่มภาพที่คล้ายกัน เปิดดูรูปหรือเลื่อนดูคลิปก่อนเลือกไฟล์ที่จะย้ายไปถังรีไซเคิล โปรแกรมประมวลผลในเครื่องและไม่มีการลบอัตโนมัติ
 
-เปิด **Vortex.exe** บน Windows x64 ที่มี WebView2 เลือกโฟลเดอร์ที่ต้องการ หรือปิดกล่องเลือกโฟลเดอร์แล้วกด **ทั้งเครื่อง** เมื่อสแกนเสร็จ กด Ctrl K เพื่อค้นหา ช่องเลือกหน้าชื่อไฟล์ใช้สำหรับย้ายไปถังรีไซเคิล โดยต้องตรวจสอบรายชื่อและยืนยันก่อน
+![Vortex overview with a storage treemap and the largest files in the demo dataset](docs/overview.png)
 
-เปิดด้วย `Vortex.exe --all` เพื่อสำรวจไดรฟ์ภายในทั้งหมดทันที ค้นจากชื่อและพาธได้ เช่น `.mp4` หรือ `D:\` กด **ไฟล์ซ้ำ** หรือ **ภาพคล้ายกัน** แล้วกดเริ่มเพื่อตรวจเนื้อหาข้ามไดรฟ์ การตรวจอาจใช้เวลานานและยกเลิกได้ หากต้องการค้นข้อความในไฟล์ ให้ใช้ **เลือกโฟลเดอร์** หรือส่งพาธโฟลเดอร์เป็นอาร์กิวเมนต์แรก
+## Try it · เริ่มใช้งาน
 
-หากต้องการลองเฉพาะหน้าตา ให้เปิด [ui/index.html](ui/index.html) หลังดาวน์โหลดโปรเจกต์ เวอร์ชันเบราว์เซอร์แสดงภาพ ข้อมูล และคลิปจำลอง การลบในโหมดนี้ไม่มีผลต่อไฟล์ในเครื่อง
+**Preview with sample data.** Download the source ZIP, extract it and open [ui/index.html](ui/index.html) in a browser. Search for `typography`, inspect the results and try the selection controls. This preview uses synthetic data and cannot change local files.
 
-![เครื่องเล่นวิดีโอและหน้าตรวจสอบไฟล์](docs/video.png)
+**ทดลองด้วยข้อมูลจำลอง** แตก ZIP ซอร์สโค้ดแล้วเปิด [ui/index.html](ui/index.html) ในเบราว์เซอร์ ลองค้นคำว่า `typography` หรือคลิกแผนที่สีเพื่อดูไฟล์แต่ละประเภท การลบในหน้าทดลองมีผลเฉพาะกับรายการจำลอง
 
-## การออกแบบระบบ
+**Windows x64.** Sign in to GitHub, open a successful [Windows build](https://github.com/phum132/vortex/actions/workflows/ci.yml) and download **Vortex-Windows-x64** under **Artifacts** while available. Extract the entire ZIP and launch `vortex.exe`. The desktop app requires Microsoft Edge WebView2 Runtime. You can also [build from source](#build-and-test).
 
-| ส่วนงาน | การทำงาน |
+**ใช้งานกับไฟล์จริง** เข้าสู่ระบบ GitHub แล้วเปิด [Actions](https://github.com/phum132/vortex/actions/workflows/ci.yml) เลือกรอบที่ผ่าน ดาวน์โหลด **Vortex-Windows-x64** ในส่วน **Artifacts** แล้วแตก ZIP ให้ครบก่อนเปิด `vortex.exe` ดูขั้นตอนใน [คู่มือภาษาไทย](docs/quickstart-th.md)
+
+| Goal · เป้าหมาย | Desktop controls · วิธีใช้ |
 |---|---|
-| [สแกนทั้งเครื่อง](src/machine.rs) | อ่านรายการไฟล์จากไดรฟ์ที่ Windows ระบุเป็นชนิด Fixed เก็บพาธและข้อมูลไฟล์ในหน่วยความจำโดยไม่จำกัดที่ 100,000 ไฟล์ ส่งสรุปและรายการครั้งละ 40 ไฟล์ไปยังหน้าจอ |
-| [อ่านโฟลเดอร์](src/lib.rs) | WalkDir สำรวจไฟล์โดยข้ามลิงก์และจุดเชื่อมต่อบน Windows จำกัดสูงสุด 100,000 รายการ |
-| [ค้นหาเนื้อหา](src/content.rs) | Tantivy ทำดัชนีในหน่วยความจำ สำหรับคำไทยใช้การค้นข้อความตรงตัวเพื่อคงสระและวรรณยุกต์ รองรับข้อความ UTF-8 ไม่เกิน 512 KiB ต่อไฟล์ รวม 64 MiB |
-| [ไฟล์ซ้ำ](src/lib.rs) | คัดไฟล์ไม่ว่างที่มีขนาดเท่ากัน แล้วใช้ Rayon กระจายงานคำนวณ BLAKE3 ใน 3 เธรด อ่านครั้งละ 256 KiB |
-| [ภาพคล้าย](src/photos.rs) | เปรียบเทียบความต่างของแสง 64 บิต สีเฉลี่ยและสัดส่วนภาพ แบ่งลายนิ้วมือภาพเป็น 6 ส่วน ภาพที่ต่างกันไม่เกิน 5 บิตจะมีอย่างน้อย 1 ส่วนตรงกัน ช่วยลดจำนวนคู่ที่ต้องตรวจ |
-| [ดูรูปและเล่นคลิป](src/media.rs) | ส่งข้อมูลภาพและวิดีโอให้ WebView2 ผ่านช่องทางภายในแอป รับคำขอช่วงไบต์ของวิดีโอครั้งละไม่เกิน 2 MiB จึงเลื่อนไปกลางคลิปได้โดยไม่ต้องอ่านทั้งไฟล์ |
-| [ถังรีไซเคิล](src/recycle.rs) | ตรวจรหัสไฟล์ พาธ ขนาดและเวลาแก้ไขเทียบกับผลสแกนก่อนส่งรายการให้ Windows IFileOperation จำกัด 100 ไฟล์ต่อครั้ง ไม่มีคำสั่งลบถาวรในแอป |
-| [หน้าจอ](ui/app.js) | แผนที่พื้นที่แบ่งตามขนาดรวมของไฟล์แต่ละประเภท แสดงภาพย่อเมื่อต้องใช้และแบ่งหน้ารายการ |
+| Find a large video · หาไฟล์วิดีโอขนาดใหญ่ | Close the folder picker, select **ทั้งเครื่อง** (all fixed drives), then **วิดีโอ** (video). Click a filename to play it. |
+| Search inside text · ค้นข้อความในไฟล์ | Use **เลือกโฟลเดอร์** (choose folder), press **Ctrl K** and type a phrase such as `ใบเสนอราคา`. |
+| Find copies · ตรวจไฟล์ซ้ำ | After a drive scan, open **ไฟล์ซ้ำ** and click **เริ่มตรวจไฟล์ซ้ำ** to compare file contents. |
+| Review similar photos · เทียบภาพคล้าย | Open **ภาพคล้ายกัน** and click **เริ่มเปรียบเทียบภาพ** in drive mode. Inspect the originals before choosing any files. |
 
-ภาพที่คล้ายกันอาจเป็นคนละภาพกัน การตรวจไฟล์ก่อนย้ายไม่สามารถรับประกันว่าโปรแกรมอื่นจะไม่แก้ไขไฟล์ในช่วงเดียวกัน ควรเลือกโฟลเดอร์ที่เชื่อถือได้ ตรวจรายการก่อนยืนยัน และยกเลิกหาก Windows เตือนว่าจะลบถาวร
+![Video player and file inspection controls with a sample clip](docs/video.png)
 
-![การตรวจภาพคล้ายกันด้วยข้อมูลตัวอย่าง](docs/similar.png)
+## Why two scan modes?
 
-## ผลทดลองหนึ่งรอบ
+A storage map only needs paths, sizes and timestamps. Reading every file to build a text index or compare photos would delay that first view. Vortex separates these operations when scanning an entire PC.
 
-ทดสอบบน Windows x64 ด้วย Rust 1.100.1 โหมด release สร้างไฟล์ข้อความ UTF-8 ขึ้นใหม่ 5,000 ไฟล์ รวม 5,280,000 ไบต์ มีคู่ซ้ำ 500 คู่ ตรวจพบครบทั้ง 500 คู่ ใช้เวลาสแกน **1.292 วินาที** การค้นหา 200 คำมีค่ามัธยฐาน **0.395 มิลลิวินาที** และเปอร์เซ็นไทล์ที่ 95 เท่ากับ **0.441 มิลลิวินาที**
+| | Folder · เลือกโฟลเดอร์ | All fixed drives · ทั้งเครื่อง |
+|---|---|---|
+| Scope | Up to 100,000 files under one folder | Accessible files on Windows fixed drives, limited by available memory |
+| Search | Paths and supported UTF-8 text | File names and paths across drives |
+| Duplicate and photo checks | Run during the scan | Start either check separately and cancel it if needed |
+| Results | Folder report | Rust keeps the inventory in memory and sends 40 rows per page |
 
-เวลาค้นหารวมการตรวจพาธและค้นดัชนี ไม่รวมเวลารอรับข้อความ การส่งผลไปยัง UI และการวาดภาพ ไฟล์ที่เพิ่งสร้างอาจอยู่ในแคช ชุดทดสอบนี้ไม่มีไฟล์สื่อ ความเร็วในงานจริงขึ้นกับไฟล์และอุปกรณ์
+Both modes skip reparse points and offline files. The drive scan also skips the Recycle Bin and System Volume Information. A skipped entry can represent an entire directory. View per-drive counts under **รายละเอียดการสแกน**.
 
-## บิลด์และตรวจสอบ
+## Inside the code
 
-ใช้ Rust รุ่นเสถียรที่รองรับ edition 2024, Windows SDK, เครื่องมือ C++ ของ Visual Studio และ WebView2 สามารถใช้ MinGW x64 พร้อม gcc และ windres ได้เช่นกัน ไฟล์หน้าเว็บพร้อมบิลด์โดยไม่ต้องติดตั้ง Node.js
+| Component | Implementation |
+|---|---|
+| [Drive inventory](src/machine.rs) | Enumerates fixed drives and sorts by size. Filtered views can select just the requested page of a different sort order. |
+| [Text search](src/content.rs) | Builds an in-memory Tantivy index. Literal matching preserves Thai combining marks and works without spaces between words. Supported UTF-8 input is capped at 512 KiB per file and 64 MiB per scan. |
+| [Duplicate detection](src/lib.rs) | Groups non-empty files by length before reading contents. Three Rayon workers stream candidates through BLAKE3 in 256 KiB chunks. |
+| [Photo comparison](src/photos.rs) | Compares 64 brightness differences, average color and aspect ratio. Splitting the bits into six bands lets the app find candidates within five bit differences because at least one band must match. |
+| [Media previews](src/media.rs) | Serves video ranges of up to 2 MiB to WebView2 so users can seek without loading an entire movie. |
+| [Desktop bridge](src/desktop.rs) and [UI](ui/app.js) | Tauri commands connect Rust workers to a JavaScript interface with progress, cancellation, a storage treemap and paginated results. |
+| [Recycle Bin](src/recycle.rs) | Rechecks the selected paths, sizes and modification times before submitting up to 100 files to Windows Shell. |
+
+**Review before removing files.** Similarity is an estimate. Even exact copies can be required by different applications. Keep system files in place, verify the selected paths and cancel if Windows warns of permanent deletion. Summed file sizes can differ from the disk space recovered.
+
+![Similar photo groups in the synthetic demo](docs/similar.png)
+
+## Reproducible benchmark
+
+One Windows x64 release run on Rust 1.100.1 scanned **5,000 generated UTF-8 files** (5.28 MB) in **1.292 s** and found **500 of 500 duplicate pairs**. Across 200 queries the median search time was **0.395 ms** and the 95th percentile was **0.441 ms**.
+
+The [benchmark](examples/benchmark.rs) creates temporary text files and measures the Rust engine. The files may be cached. These timings exclude IPC and screen rendering, and do not predict the cost of a drive or media scan.
+
+## Build and test
+
+Use stable Rust with edition 2024 support, Visual Studio C++ Build Tools, the Windows SDK and WebView2. The frontend is bundled directly from `ui/` and needs no Node.js build.
 
 ~~~powershell
+git clone https://github.com/phum132/vortex.git
+cd vortex
 cargo fmt --check
 cargo clippy --locked --release --all-targets -- -D warnings
-cargo test --locked --release
-cargo build --locked --release
+cargo test --release --locked
+cargo build --release --locked
 cargo run --release --locked --example benchmark
 .\target\release\vortex.exe
 ~~~
 
-ทดสอบการรับส่งข้อมูลจริงระหว่าง Rust กับ WebView2 โดยใช้ไฟล์ทดสอบในรีโป
+Launch with `--all` to start a drive inventory immediately. To test the Rust and WebView2 integration with the bundled fixtures, run the following from the repository root. Exit code 0 indicates success. The self-test disables file removal.
 
 ~~~powershell
 $test = Start-Process -FilePath .\target\release\vortex.exe -ArgumentList 'tests/fixture','--self-test' -PassThru -Wait
 $test.ExitCode
 ~~~
 
-สถานะ 0 หมายถึงผ่าน หากต้องการตรวจการเปิดภาพและเลื่อนเวลาวิดีโอด้วย ให้คัดลอกโฟลเดอร์ทดสอบไปพื้นที่ชั่วคราว เพิ่ม PNG และ MP4 ที่เล่นได้อย่างละหนึ่งไฟล์ แล้วส่งพาธโฟลเดอร์นั้นแทน โหมดนี้ปิดคำสั่งลบ ส่วนการทดสอบ Windows Recycle Bin ที่สร้างไฟล์ชั่วคราวใช้เฉพาะเมื่อเรียกการทดสอบที่ทำเครื่องหมาย ignored โดยตรง
-
-ดูเงื่อนไขของฟอนต์และไอคอนใน [เอกสารสิทธิ์](THIRD_PARTY_NOTICES.txt) และรุ่นไลบรารี Rust ใน [Cargo.lock](Cargo.lock)
+[Engine tests](tests/engine.rs) · [Windows CI](.github/workflows/ci.yml) · [Dependency versions](Cargo.lock) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
