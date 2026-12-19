@@ -351,8 +351,13 @@ mod tests {
             fs::write(b.path().join(format!("notes{n:02}.txt")), vec![0; n + 20]).unwrap()
         }
         let p = Progress::default();
-        let (ws, r) =
-            Workspace::inventory(&[a.path().to_path_buf(), b.path().to_path_buf()], &p).unwrap();
+        // The runner's TEMP may use an 8.3 alias. Real drive enumeration
+        // starts at a volume root and always yields expanded child names.
+        let roots = [
+            a.path().canonicalize().unwrap(),
+            b.path().canonicalize().unwrap(),
+        ];
+        let (ws, r) = Workspace::inventory(&roots, &p).unwrap();
         assert_eq!((r.count, r.drives.len(), r.totals[3][0]), (47, 2, 47));
         assert_eq!(ws.page("รูป", 3, "name", 0, None).count, 2);
         assert_eq!(ws.page("", -1, "size", 1, None).rows.len(), 7);
