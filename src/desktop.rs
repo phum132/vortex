@@ -2,7 +2,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
-use tauri::State;
+use tauri::{Manager, State};
 use vortex::{Progress, Report, Workspace};
 
 type Reply<T> = Result<T, String>;
@@ -19,7 +19,7 @@ fn current(store: &Store) -> Reply<Arc<Workspace>> {
         .loaded
         .as_ref()
         .map(|(_, ws)| ws.clone())
-        .ok_or("Choose a folder first.".into())
+        .ok_or("กรุณาเลือกโฟลเดอร์ก่อน".into())
 }
 #[tauri::command]
 async fn scan(store: State<'_, Store>, refresh: bool, startup: bool) -> Reply<Option<Report>> {
@@ -38,12 +38,12 @@ async fn scan(store: State<'_, Store>, refresh: bool, startup: bool) -> Reply<Op
             .unwrap()
             .loaded
             .as_ref()
-            .ok_or("No folder selected")?
+            .ok_or("ยังไม่ได้เลือกโฟลเดอร์")?
             .0
             .clone()
     } else {
         let Some(folder) = rfd::AsyncFileDialog::new()
-            .set_title("Choose a folder to scan")
+            .set_title("เลือกโฟลเดอร์ที่ต้องการสแกน")
             .pick_folder()
             .await
         else {
@@ -55,7 +55,7 @@ async fn scan(store: State<'_, Store>, refresh: bool, startup: bool) -> Reply<Op
     {
         let mut s = store.lock().unwrap();
         if s.scan.is_some() {
-            return Err("Already scanning".into());
+            return Err("กำลังสแกนอยู่".into());
         }
         s.scan = Some(progress.clone());
     }
@@ -65,7 +65,7 @@ async fn scan(store: State<'_, Store>, refresh: bool, startup: bool) -> Reply<Op
     let mut session = store.lock().unwrap();
     session.scan = None;
     let ws = result
-        .map_err(|_| "Scan stopped")?
+        .map_err(|_| "การสแกนหยุดลง")?
         .map_err(|e| e.to_string())?;
     let report = ws.report.clone();
     session.loaded = Some((folder, Arc::new(ws)));
@@ -86,7 +86,7 @@ async fn search(store: State<'_, Store>, query: String) -> Reply<Vec<usize>> {
     let ws = current(&store)?;
     tauri::async_runtime::spawn_blocking(move || ws.search(&query))
         .await
-        .map_err(|_| "Search stopped")?
+        .map_err(|_| "การค้นหาหยุดลง")?
         .map_err(|e| e.to_string())
 }
 #[tauri::command]
@@ -94,7 +94,7 @@ async fn preview(store: State<'_, Store>, id: usize) -> Reply<tauri::ipc::Respon
     let ws = current(&store)?;
     tauri::async_runtime::spawn_blocking(move || ws.preview(id))
         .await
-        .map_err(|_| "Preview stopped")?
+        .map_err(|_| "การแสดงตัวอย่างหยุดลง")?
         .map(tauri::ipc::Response::new)
         .map_err(|e| e.to_string())
 }
@@ -121,10 +121,36 @@ fn reveal(store: State<Store>, id: usize) -> Reply<()> {
     } else {
         "xdg-open"
     })
-    .arg(path.parent().ok_or("No parent")?)
+    .arg(path.parent().ok_or("ไม่พบโฟลเดอร์")?)
     .spawn()
     .map_err(|e| e.to_string())?;
     Ok(())
+}
+#[tauri::command]
+async fn recycle_files(store: State<'_, Store>, rows: Vec<(usize, String)>) -> Reply<usize> {
+    if startup_mode() == "test" {
+        return Err("ปิดการลบในโหมดทดสอบ".into());
+    }
+    let ws = {
+        let mut s = store.lock().unwrap();
+        if s.scan.is_some() {
+            return Err("โปรดรอให้การสแกนเสร็จก่อน".into());
+        }
+        let ws = s.loaded.as_ref().ok_or("เลือกโฟลเดอร์ก่อน")?.1.clone();
+        s.scan = Some(Arc::new(Progress::default()));
+        ws
+    };
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        std::thread::spawn(move || {
+            let paths = crate::recycle::selected(&ws, &rows)?;
+            crate::recycle::send(paths)
+        })
+        .join()
+        .map_err(|_| "เปิดถังรีไซเคิลไม่ได้".to_owned())?
+    })
+    .await;
+    store.lock().unwrap().scan = None;
+    result.map_err(|_| "การย้ายไฟล์ขัดข้อง")?
 }
 #[tauri::command]
 fn startup_mode() -> &'static str {
@@ -154,6 +180,16 @@ pub fn run() {
     }
     tauri::Builder::default()
         .manage(Store::default())
+        .register_asynchronous_uri_scheme_protocol("vortexmedia", |ctx, req, responder| {
+            let snapshot = current(&ctx.app_handle().state::<Store>());
+            tauri::async_runtime::spawn_blocking(move || {
+                let response = snapshot
+                    .ok()
+                    .and_then(|ws| crate::media::serve(&ws, &req).ok())
+                    .unwrap_or_else(|| crate::media::failure(404));
+                responder.respond(response);
+            });
+        })
         .invoke_handler(tauri::generate_handler![
             scan,
             progress,
@@ -161,9 +197,10 @@ pub fn run() {
             search,
             preview,
             reveal,
+            recycle_files,
             startup_mode,
             test_result
         ])
         .run(tauri::generate_context!())
-        .expect("Could not start Vortex");
+        .expect("เปิด Vortex ไม่สำเร็จ");
 }

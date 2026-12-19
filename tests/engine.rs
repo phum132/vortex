@@ -4,6 +4,16 @@ use tempfile::tempdir;
 use vortex::{Progress, Workspace};
 
 #[test]
+fn thai_substrings_preserve_tone_marks() {
+    let dir = tempdir().unwrap();
+    fs::write(dir.path().join("trip.md"), "ภาพถ่ายริมแม่น้ำเจ้าพระยา และคลิป HD").unwrap();
+    let ws = Workspace::scan(dir.path(), &Progress::default()).unwrap();
+    assert_eq!(ws.search("แม่น้ำ").unwrap(), vec![0]);
+    assert_eq!(ws.search("คลิป HD").unwrap(), vec![0]);
+    assert!(ws.search("แม่นำ").unwrap().is_empty());
+}
+
+#[test]
 fn refresh_discovers_new_content_and_ignores_empty_copies() {
     let d = tempdir().unwrap();
     let p = Progress::default();

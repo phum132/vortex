@@ -1,75 +1,61 @@
 # Vortex
 
-**A local, read-only file explorer for Windows.** Find text across a project, see which file types occupy the most space, and review identical files and visually similar photos in separate queues.
+**โปรแกรมค้นหาไฟล์และจัดการพื้นที่บน Windows ด้วย Rust และ Tauri 2** ค้นหาชื่อและเนื้อหาภาษาไทย ตรวจไฟล์ซ้ำ เปิดดูรูปและคลิป แล้วเลือกไฟล์ที่ต้องการย้ายไปถังรีไซเคิลได้ในหน้าต่างเดียว ข้อมูลประมวลผลในเครื่อง
 
-[Thai quick start](docs/quickstart-th.md) · [Benchmark source](examples/benchmark.rs) · [Integration tests](tests/engine.rs) · [Build workflow](.github/workflows/ci.yml)
+[คู่มือใช้งาน](docs/quickstart-th.md) · [พอร์ตโฟลิโอ](docs/portfolio-th.pdf) · [ชุดทดสอบ](tests/engine.rs) · [วิธีวัดความเร็ว](examples/benchmark.rs) · [GitHub Actions](.github/workflows/ci.yml)
 
-![Storage treemap and file explorer with synthetic data](docs/overview.png)
+![หน้าภาพรวมและแผนที่การใช้พื้นที่](docs/overview.png)
 
-## Try it
+## ทดลองใช้
 
-Open **Vortex.exe** from the extracted Windows package. Keep the bundled WebView2 loader beside the executable. The desktop app requires Windows x64 and the Microsoft Edge WebView2 Runtime. The initial workspace uses labeled sample data.
+เปิด **Vortex.exe** บน Windows x64 ที่มี WebView2 แล้วกด **เลือกโฟลเดอร์** หรือส่งพาธโฟลเดอร์เป็นอาร์กิวเมนต์แรก โปรแกรมจะแสดงผลหลังสแกน กด Ctrl K เพื่อค้นหา ช่องเลือกหน้าชื่อไฟล์ใช้สำหรับย้ายไปถังรีไซเคิล โดยต้องตรวจสอบรายชื่อและยืนยันก่อน
 
-1. Click **Choose folder** and select a project or photo directory. Alternatively, drop a directory onto the executable in Explorer.
-2. Click a rectangle in **Storage map** to see the largest files of that type. Sort by name, folder, modification date or size.
-3. Press **Ctrl K** to search across relative paths and indexed text. Select a result and use **Show in folder** to locate it.
-4. Open **Duplicates** to compare equal-length, equal-hash files. Check **Similar images** separately for resized or lightly edited pictures. Treat visual matches as suggestions.
-5. Use **Scan details** to inspect coverage. Refresh after changing files. Closing the process releases its in-memory index.
+หากต้องการลองเฉพาะหน้าตา ให้เปิด [ui/index.html](ui/index.html) หลังดาวน์โหลดโปรเจกต์ เวอร์ชันเบราว์เซอร์แสดงภาพ ข้อมูล และคลิปจำลอง การลบในโหมดนี้ไม่มีผลต่อไฟล์ในเครื่อง
 
-For a UI-only preview, open [ui/index.html](ui/index.html) from a local clone. The browser version uses synthetic data only. No network services, API keys or Node.js build are needed.
+![เครื่องเล่นวิดีโอและหน้าตรวจสอบไฟล์](docs/video.png)
 
-## Engineering
+## การออกแบบระบบ
 
-| Stage | Implementation | Design choice |
-|---|---|---|
-| Discovery | [WalkDir + Rust](src/lib.rs) | Collect sizes and relative paths. Skip symlinks and Windows reparse points. |
-| Text | [Tantivy](src/content.rs) | Build an in-memory inverted index. Combine literal whole-word matches with case-insensitive path substrings. |
-| Exact copies | [Rayon + BLAKE3](src/lib.rs) | Read only nonempty files sharing a size with another entry. Hash in 256 KiB chunks with a three-thread pool. |
-| Similarity | [Image analysis](src/photos.rs) | Normalize orientation, compute a 64-bit difference hash, then filter by aspect ratio and mean RGB. |
-| Desktop | [Tauri 2](src/desktop.rs) | A folder picker grants the scope for a scan. UI requests use row IDs. A cancelled scan retains the last completed workspace. |
-| Visualization | [JavaScript and CSS](ui/app.js) | Partition rectangles recursively by file bytes. Paginate long lists and request thumbnails on demand. |
+| ส่วนงาน | การทำงาน |
+|---|---|
+| [อ่านโฟลเดอร์](src/lib.rs) | WalkDir สำรวจไฟล์โดยข้ามลิงก์และจุดเชื่อมต่อบน Windows จำกัดสูงสุด 100,000 รายการ |
+| [ค้นหาเนื้อหา](src/content.rs) | Tantivy ทำดัชนีในหน่วยความจำ สำหรับคำไทยใช้การค้นข้อความตรงตัวเพื่อคงสระและวรรณยุกต์ รองรับข้อความ UTF-8 ไม่เกิน 512 KiB ต่อไฟล์ รวม 64 MiB |
+| [ไฟล์ซ้ำ](src/lib.rs) | คัดไฟล์ไม่ว่างที่มีขนาดเท่ากัน แล้วใช้ Rayon กระจายงานคำนวณ BLAKE3 ใน 3 เธรด อ่านครั้งละ 256 KiB |
+| [ภาพคล้าย](src/photos.rs) | เปรียบเทียบความต่างของแสง 64 บิต สีเฉลี่ยและสัดส่วนภาพ แบ่งลายนิ้วมือภาพเป็น 6 ส่วน ภาพที่ต่างกันไม่เกิน 5 บิตจะมีอย่างน้อย 1 ส่วนตรงกัน ช่วยลดจำนวนคู่ที่ต้องตรวจ |
+| [ดูรูปและเล่นคลิป](src/media.rs) | ส่งข้อมูลภาพและวิดีโอให้ WebView2 ผ่านช่องทางภายในแอป รับคำขอช่วงไบต์ของวิดีโอครั้งละไม่เกิน 2 MiB จึงเลื่อนไปกลางคลิปได้โดยไม่ต้องอ่านทั้งไฟล์ |
+| [ถังรีไซเคิล](src/recycle.rs) | ตรวจรหัสไฟล์ พาธ ขนาดและเวลาแก้ไขเทียบกับผลสแกนก่อนส่งรายการให้ Windows IFileOperation จำกัด 100 ไฟล์ต่อครั้ง ไม่มีคำสั่งลบถาวรในแอป |
+| [หน้าจอ](ui/app.js) | แผนที่พื้นที่แบ่งตามขนาดรวมของไฟล์แต่ละประเภท แสดงภาพย่อเมื่อต้องใช้และแบ่งหน้ารายการ |
 
-A visual match requires Hamming distance at most five. Splitting 64 bits into six non-overlapping bands guarantees at least one unchanged band at that distance. A candidate must still pass the full comparison against the group representative. This avoids joining dissimilar endpoints through a chain of weak matches. Many nearly uniform images can still produce large candidate buckets.
+ภาพที่คล้ายกันอาจเป็นคนละภาพกัน การตรวจไฟล์ก่อนย้ายไม่สามารถรับประกันว่าโปรแกรมอื่นจะไม่แก้ไขไฟล์ในช่วงเดียวกัน ควรเลือกโฟลเดอร์ที่เชื่อถือได้ ตรวจรายการก่อนยืนยัน และยกเลิกหาก Windows เตือนว่าจะลบถาวร
 
-![Visual review queue with synthetic sample illustrations](docs/similar.png)
+![การตรวจภาพคล้ายกันด้วยข้อมูลตัวอย่าง](docs/similar.png)
 
-## Reproducible measurement
+## ผลทดลองหนึ่งรอบ
 
-One local release run on Windows x64 with Rust 1.100.1 used 5,000 newly generated UTF-8 files totaling 5,280,000 bytes. The fixture contains 500 duplicate pairs. The scan took **1.252 s**. Across 200 single-term queries, median engine latency was **0.393 ms** and p95 was **0.413 ms**.
+ทดสอบบน Windows x64 ด้วย Rust 1.100.1 โหมด release สร้างไฟล์ข้อความ UTF-8 ขึ้นใหม่ 5,000 ไฟล์ รวม 5,280,000 ไบต์ มีคู่ซ้ำ 500 คู่ ตรวจพบครบทั้ง 500 คู่ ใช้เวลาสแกน **1.292 วินาที** การค้นหา 200 คำมีค่ามัธยฐาน **0.395 มิลลิวินาที** และเปอร์เซ็นไทล์ที่ 95 เท่ากับ **0.441 มิลลิวินาที**
 
-The scan includes enumeration, text indexing, duplicate hashing and grouping. The query timer covers the in-process search call, including path matching. File generation, UI debounce, rendering and IPC are excluded. The files were freshly written and likely cached. This is a small synthetic workload without images. Large media folders and slower storage can behave very differently.
+เวลาค้นหารวมการตรวจพาธและค้นดัชนี ไม่รวมเวลารอรับข้อความ การส่งผลไปยัง UI และการวาดภาพ ไฟล์ที่เพิ่งสร้างอาจอยู่ในแคช ชุดทดสอบนี้ไม่มีไฟล์สื่อ ความเร็วในงานจริงขึ้นกับไฟล์และอุปกรณ์
 
-```sh
-cargo run --locked --release --example benchmark
-```
+## บิลด์และตรวจสอบ
 
-## Build from source
+ใช้ Rust รุ่นเสถียรที่รองรับ edition 2024, Windows SDK, เครื่องมือ C++ ของ Visual Studio และ WebView2 สามารถใช้ MinGW x64 พร้อม gcc และ windres ได้เช่นกัน ไฟล์หน้าเว็บพร้อมบิลด์โดยไม่ต้องติดตั้ง Node.js
 
-Use a current stable Rust toolchain (edition 2024), WebView2 and Windows C++ build tools with the Windows SDK. The Windows build uses Tauri's embedded frontend. Visual Studio Build Tools and the MSVC Rust target are recommended. The portable build was also tested with x64 MinGW GCC.
-
-```powershell
-cargo build --release --locked
-.\target\release\vortex.exe
-cargo test --locked --release
+~~~powershell
 cargo fmt --check
 cargo clippy --locked --release --all-targets -- -D warnings
-```
+cargo test --locked --release
+cargo build --locked --release
+cargo run --release --locked --example benchmark
+.\target\release\vortex.exe
+~~~
 
-To exercise the native WebView and Rust command bridge, run the following from the repo root. The app exits automatically. Status 0 indicates a successful scan, rendered file list, duplicate group, text query and a JPEG preview when a PNG is present.
+ทดสอบการรับส่งข้อมูลจริงระหว่าง Rust กับ WebView2 โดยใช้ไฟล์ทดสอบในรีโป
 
-```powershell
+~~~powershell
 $test = Start-Process -FilePath .\target\release\vortex.exe -ArgumentList 'tests/fixture','--self-test' -PassThru -Wait
 $test.ExitCode
-```
+~~~
 
-The engine can also run independently with `cargo test --locked --no-default-features`.
+สถานะ 0 หมายถึงผ่าน หากต้องการตรวจการเปิดภาพและเลื่อนเวลาวิดีโอด้วย ให้คัดลอกโฟลเดอร์ทดสอบไปพื้นที่ชั่วคราว เพิ่ม PNG และ MP4 ที่เล่นได้อย่างละหนึ่งไฟล์ แล้วส่งพาธโฟลเดอร์นั้นแทน โหมดนี้ปิดคำสั่งลบ ส่วนการทดสอบ Windows Recycle Bin ที่สร้างไฟล์ชั่วคราวใช้เฉพาะเมื่อเรียกการทดสอบที่ทำเครื่องหมาย ignored โดยตรง
 
-## Scope and limits
-
-- Up to 100,000 file entries per scan. Scan details flags incomplete results. Unreadable entries and non-Unicode paths may be skipped.
-- Full text covers common UTF-8 text and source formats up to 512 KiB each, with a 64 MiB total budget and up to 16 search terms. Other formats remain searchable by path. There is no OCR, PDF extraction or Thai word segmentation.
-- JPEG, PNG, WebP and BMP files up to 40 MiB are candidates for visual analysis, subject to decoder and dimension limits. Heavy crops, rotation and exposure changes can affect matches.
-- Duplicate size is a logical byte count. Hard links, compression, sparse files and filesystem metadata can change actual disk usage. No delete or automatic cleanup command is exposed.
-- Scan trusted folders. The index represents a point in time. Size and modification-time checks can catch many changes but cannot provide an atomic filesystem snapshot.
-
-Bundled frontend assets and their licenses are listed in [third-party notices](THIRD_PARTY_NOTICES.txt). Rust dependencies are pinned in [Cargo.lock](Cargo.lock).
+ดูเงื่อนไขของฟอนต์และไอคอนใน [เอกสารสิทธิ์](THIRD_PARTY_NOTICES.txt) และรุ่นไลบรารี Rust ใน [Cargo.lock](Cargo.lock)

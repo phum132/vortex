@@ -4301,6 +4301,7 @@ dependencies = [
  "tauri-build",
  "tempfile",
  "walkdir",
+ "windows",
 ]
 
 [[package]]

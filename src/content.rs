@@ -9,6 +9,8 @@ use tantivy::{
 };
 
 pub struct Content {
+    // Preserve combining marks and unsegmented Thai text for literal matching.
+    thai: Vec<(usize, String)>,
     index: Index,
     reader: IndexReader,
     field: Field,
@@ -66,6 +68,7 @@ impl Content {
         let mut used = 0;
         let mut indexed = 0;
         let mut missed = 0;
+        let mut thai = Vec::new();
         progress.begin(STEP_INDEX, files.len());
         for (i, f) in files.iter().enumerate() {
             progress.check()?;
@@ -89,6 +92,9 @@ impl Content {
                 continue;
             }
             used += f.size;
+            if has_thai(&text) {
+                thai.push((i, text.to_lowercase()));
+            }
             writer.add_document(doc!(field=>text,id=>i as u64))?;
             indexed += 1;
         }
@@ -96,6 +102,7 @@ impl Content {
         let reader = index.reader()?;
         Ok((
             Self {
+                thai,
                 index,
                 reader,
                 field,
@@ -106,6 +113,15 @@ impl Content {
         ))
     }
     pub fn find(&self, q: &str) -> Result<Vec<usize>> {
+        if has_thai(q) {
+            let words: Vec<_> = q.split_whitespace().take(16).collect();
+            return Ok(self
+                .thai
+                .iter()
+                .filter(|(_, text)| words.iter().all(|w| text.contains(w)))
+                .map(|(id, _)| *id)
+                .collect());
+        }
         // Accept literal terms only, never execute the user's query syntax.
         let terms = q
             .split(|c: char| !c.is_alphanumeric())
@@ -131,4 +147,8 @@ impl Content {
         ids.sort_unstable();
         Ok(ids)
     }
+}
+
+fn has_thai(text: &str) -> bool {
+    text.chars().any(|c| ('\u{0e00}'..='\u{0e7f}').contains(&c))
 }

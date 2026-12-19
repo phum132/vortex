@@ -7,7 +7,7 @@ const esc = (v) =>
     /[&<>"']/g,
     (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s],
   )
-const num = (n) => n.toLocaleString('en-US')
+const num = (n) => n.toLocaleString('th-TH')
 function size(n) {
   let unit = 0
   while (n >= 1024 && unit < 5) {
@@ -17,24 +17,24 @@ function size(n) {
   return Number(n.toFixed(n < 10 ? 2 : 1)) + ' ' + ['B', 'KB', 'MB', 'GB', 'TB', 'PB'][unit]
 }
 const categories = [
-  ['Videos', 'film', '#4969f4', 'mov mp4 mkv avi webm wmv m4v flv mts'],
-  ['Images', 'image', '#9465e9', 'jpeg jpg png gif bmp svg heic avif webp psd tiff tif raw dng'],
-  ['Archives', 'archive', '#1aafa2', 'zip rar tar gz 7z bz2 xz zst iso'],
-  ['Documents', 'file-text', '#f5a34b', 'doc docx xls xlsx csv txt md pdf ppt pptx rtf epub odt'],
-  ['Audio', 'music', '#ef7188', 'mp3 wav flac aac m4a ogg opus aiff wma'],
+  ['วิดีโอ', 'film', '#4969f4', 'mov mp4 mkv avi webm wmv m4v flv mts ogv'],
+  ['รูปภาพ', 'image', '#9465e9', 'jpeg jpg png gif bmp svg heic avif webp psd tiff tif raw dng'],
+  ['ไฟล์บีบอัด', 'archive', '#1aafa2', 'zip rar tar gz 7z bz2 xz zst iso'],
+  ['เอกสาร', 'file-text', '#f5a34b', 'doc docx xls xlsx csv txt md pdf ppt pptx rtf epub odt'],
+  ['เสียง', 'music', '#ef7188', 'mp3 wav flac aac m4a ogg opus aiff wma'],
   [
-    'Code',
+    'โค้ด',
     'code-2',
     '#529ade',
     'rs toml java py ts tsx js mjs go html css json yaml yml c cpp h jsx sql sh xml',
   ],
-  ['Other', 'box', '#8794aa', ''],
+  ['อื่น ๆ', 'box', '#8794aa', ''],
 ].map(([name, icon, color, list], id) => ({ name, icon, color, list: list.split(' '), id }))
 const sections = [
-  ['Overview', 'layout-dashboard'],
-  ['All files', 'files'],
-  ['Duplicates', 'copy'],
-  ['Similar images', 'images'],
+  ['ภาพรวม', 'layout-dashboard'],
+  ['ไฟล์ทั้งหมด', 'files'],
+  ['ไฟล์ซ้ำ', 'copy'],
+  ['ภาพคล้ายกัน', 'images'],
 ]
 let data,
   files,
@@ -79,6 +79,8 @@ function load(report) {
   go(0)
 }
 function go(section, type = -1) {
+  selectedFiles.clear()
+  selectionBar()
   version++
   clearTimeout(timer)
   view = section
@@ -127,11 +129,11 @@ function nav() {
     .join('')
 }
 function heading() {
-  const title = query ? 'Search results' : filter >= 0 ? categories[filter].name : sections[view][0]
+  const title = query ? 'ผลการค้นหา' : filter >= 0 ? categories[filter].name : sections[view][0]
   const hint = data.sample
-    ? '<span class="tag">Sample data</span>'
+    ? '<span class="tag">ข้อมูลตัวอย่าง</span>'
     : data.truncated || data.skipped || data.photoErrors || data.textSkipped || data.hashErrors
-      ? '<span class="tag warn">Check coverage</span>'
+      ? '<span class="tag warn">สแกนได้บางส่วน</span>'
       : ''
   return (
     '<div class="heading"><div><h1>' +
@@ -146,13 +148,13 @@ function heading() {
     hint +
     '</button></div>' +
     (data.sample && !invoke
-      ? '<button class="outline" data-action="help">' + icon('info') + 'About preview</button>'
+      ? '<button class="outline" data-action="help">' + icon('info') + 'เกี่ยวกับตัวอย่าง</button>'
       : !data.sample
         ? '<button class="outline" data-action="details">' +
           icon('check-circle-2') +
-          'Scanned in ' +
+          'สแกนเสร็จใน ' +
           (data.elapsedMs / 1000).toFixed(2) +
-          ' s</button>'
+          ' วินาที</button>'
         : '') +
     '</div>'
   )
@@ -224,21 +226,21 @@ function overview() {
   const types = stats.filter((t) => t.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   return (
     '<section class="metrics">' +
-    metric('Total size', size(total), num(files.length) + ' files scanned', 'hard-drive', '#4969f4', 1) +
-    metric('Duplicate size', size(extra), num(copies) + ' extra copies', 'copy', '#ed8c31', 2) +
+    metric('ขนาดรวม', size(total), num(files.length) + ' ไฟล์ที่สแกน', 'hard-drive', '#4969f4', 1) +
+    metric('ขนาดไฟล์ซ้ำ', size(extra), num(copies) + ' สำเนา', 'copy', '#ed8c31', 2) +
     metric(
-      'Similar images',
+      'ภาพคล้ายกัน',
       num(data.similar.flat().length),
-      num(data.similar.length) + ' groups to review',
+      num(data.similar.length) + ' กลุ่มที่ควรตรวจ',
       'images',
       '#925de8',
       3,
     ) +
     '</section>' +
-    '<section class="panel mapcard"><div class="panelhead"><h2>Storage map</h2><button data-action="mapinfo" title="How to read the map">' +
+    '<section class="panel mapcard"><div class="panelhead"><h2>แผนที่การใช้พื้นที่</h2><button data-action="mapinfo" title="วิธีอ่านแผนที่">' +
     icon('info') +
-    '</button><div class="grow"></div><small>By file type</small></div><div class="distribution"><div class="map">' +
-    (types.length ? treemap(types) : '<div class="empty">No file bytes to map</div>') +
+    '</button><div class="grow"></div><small>แยกตามประเภทไฟล์</small></div><div class="distribution"><div class="map">' +
+    (types.length ? treemap(types) : '<div class="empty">ไม่มีข้อมูลขนาดไฟล์</div>') +
     '</div><div class="key">' +
     types
       .map(
@@ -256,7 +258,7 @@ function overview() {
           '%</small></button>',
       )
       .join('') +
-    '</div></div></section><section class="panel table"><div class="panelhead"><h2>Largest files</h2><div class="grow"></div><button class="link" data-view="1">View all ' +
+    '</div></div></section><section class="panel table"><div class="panelhead"><h2>ไฟล์ขนาดใหญ่ที่สุด</h2><div class="grow"></div><button class="link" data-view="1">ดูทั้งหมด ' +
     icon('arrow-right') +
     '</button></div>' +
     table([...files].sort((a, b) => b.size - a.size).slice(0, 6), false) +
@@ -278,25 +280,25 @@ function glyph(f) {
 }
 function date(f) {
   return f.modified
-    ? new Date(f.modified * 1000).toLocaleDateString('en-US', {
+    ? new Date(f.modified * 1000).toLocaleDateString('th-TH', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
       })
     : '—'
 }
-function row(f) {
+function fileButton(f) {
   return (
     '<button class="file grid" data-file="' +
     f.id +
     '" title="' +
     esc(f.path) +
     '">' +
-    glyph(f) +
+    mini(f) +
     '<b>' +
     esc(f.name) +
     '</b><span>' +
-    esc(f.dir || 'Root folder') +
+    esc(f.dir || 'โฟลเดอร์หลัก') +
     '</span><span>' +
     date(f) +
     '</span><strong>' +
@@ -310,10 +312,10 @@ function table(rows, sort = true) {
   return (
     '<div class="labels grid">' +
     [
-      ['name', 'Name'],
-      ['dir', 'Folder'],
-      ['date', 'Modified'],
-      ['size', 'Size'],
+      ['name', 'ชื่อไฟล์'],
+      ['dir', 'โฟลเดอร์'],
+      ['date', 'แก้ไขล่าสุด'],
+      ['size', 'ขนาด'],
     ]
       .map(
         ([k, s]) =>
@@ -338,13 +340,13 @@ function paginate(count, limit) {
         (page === 0 ? 'disabled' : '') +
         '>' +
         icon('chevron-left') +
-        'Previous</button>Page ' +
+        'ก่อนหน้า</button>หน้า ' +
         (page + 1) +
-        ' of ' +
+        ' จาก ' +
         Math.ceil(count / limit) +
         '<button data-page="1" ' +
         ((page + 1) * limit >= count ? 'disabled' : '') +
-        '>Next' +
+        '>ถัดไป' +
         icon('chevron-right') +
         '</button></div>'
 }
@@ -356,11 +358,11 @@ function empty(label, description, symbol = 'search') {
     label +
     '</h2><p>' +
     description +
-    '</p><button class="outline" data-view="0">Back to overview</button></div>'
+    '</p><button class="outline" data-view="0">กลับไปที่ภาพรวม</button></div>'
   )
 }
 function explorer() {
-  if (query && matches === null) return '<div class="empty panel">Searching…</div>'
+  if (query && matches === null) return '<div class="empty panel">กำลังค้นหา…</div>'
   const rows = files.filter(
     (f) => (filter < 0 || f.type.id === filter) && (!matches || matches.has(f.id)),
   )
@@ -376,15 +378,15 @@ function explorer() {
   )
   if (!rows.length)
     return empty(
-      'No matching files',
-      query ? 'Try fewer words or part of a file name.' : 'This category is empty.',
+      'ไม่พบไฟล์ที่ตรงกัน',
+      query ? 'ลองลดจำนวนคำหรือพิมพ์ชื่อไฟล์เพียงบางส่วน' : 'ยังไม่มีไฟล์ประเภทนี้',
     )
   return (
     '<section class="panel table"><div class="panelhead"><h2>' +
     num(rows.length) +
-    ' files</h2><div class="grow"></div><small>' +
+    ' ไฟล์</h2><div class="grow"></div><small>' +
     size(sum(rows)) +
-    (query ? ' · Paths and indexed text' : '') +
+    (query ? ' · ค้นจากตำแหน่งและข้อความในไฟล์' : '') +
     '</small></div>' +
     table(rows.slice(page * pageSize, (page + 1) * pageSize)) +
     paginate(rows.length, pageSize) +
@@ -420,13 +422,13 @@ function groups() {
     list = photos ? data.similar : data.duplicates
   if (!list.length)
     return empty(
-      photos ? 'No similar images found' : 'No duplicate groups found',
-      'Check Scan details for coverage and skipped files.',
+      photos ? 'ไม่พบภาพที่คล้ายกัน' : 'ไม่พบไฟล์ซ้ำ',
+      'ดูจำนวนไฟล์ที่ตรวจแล้วและไฟล์ที่ข้ามในหน้ารายละเอียดการสแกน',
       photos ? 'images' : 'copy-check',
     )
   const summary = photos
-    ? 'Visual matches are estimates. Exact copies are grouped separately.'
-    : 'Same size and BLAKE3 digest. Extra copies total ' + size(extra) + ' in logical bytes.'
+    ? 'ภาพในกลุ่มนี้อาจเป็นคนละภาพกัน กดที่ภาพเพื่อดูขนาดใหญ่ ส่วนไฟล์ที่เหมือนกันอยู่ในเมนูไฟล์ซ้ำ'
+    : 'ไฟล์ในกลุ่มเดียวกันมีขนาดและค่าแฮช BLAKE3 ตรงกัน สำเนามีขนาดรวม ' + size(extra) + ' ตามขนาดไฟล์'
   return (
     '<p class="summary">' +
     summary +
@@ -437,13 +439,13 @@ function groups() {
         const set = ids(g),
           limit = photos ? 6 : 8
         return (
-          '<section class="panel group"><div class="panelhead"><h2>Group ' +
+          '<section class="panel group"><div class="panelhead"><h2>กลุ่มที่ ' +
           String(page * 8 + j + 1).padStart(2, '0') +
           '</h2><span class="tag">' +
           g.length +
-          (photos ? ' images' : ' copies') +
+          (photos ? ' ภาพ' : ' ไฟล์') +
           '</span><div class="grow"></div><small>' +
-          (photos ? size(sum(set)) + ' total' : size(set[0].size * (g.length - 1)) + ' extra') +
+          (photos ? 'รวม ' + size(sum(set)) : 'ซ้ำ ' + size(set[0].size * (g.length - 1))) +
           '</small></div>' +
           (photos
             ? '<div class="gallery">' +
@@ -467,9 +469,9 @@ function groups() {
           (g.length > limit
             ? '<button class="link more" data-group="' +
               (page * 8 + j) +
-              '">View all ' +
+              '">ดูทั้งหมด ' +
               g.length +
-              ' files</button>'
+              ' ไฟล์</button>'
             : '') +
           '</section>'
         )
@@ -483,7 +485,7 @@ function paint() {
   $('main').innerHTML =
     heading() +
     (!files.length
-      ? empty('This folder is empty', 'Select a different folder to start a new scan.', 'folder-open')
+      ? empty('โฟลเดอร์นี้ว่าง', 'เลือกโฟลเดอร์อื่นเพื่อเริ่มสแกน', 'folder-open')
       : view === 0
         ? overview()
         : view === 1
@@ -491,10 +493,10 @@ function paint() {
           : groups())
   $('main').scrollTop = 0
   drawIcons()
-  if (invoke) queuePreviews($('main'))
+  queuePreviews($('main'))
 }
 function queuePreviews(root) {
-  previewQueue.push(...root.querySelectorAll('[data-thumb]'))
+  previewQueue.push(...root.querySelectorAll('[data-thumb],[data-frame]'))
   pump()
 }
 function pump() {
@@ -502,6 +504,13 @@ function pump() {
     const node = previewQueue.shift()
     if (!node.isConnected) continue
     loading++
+    if (node.dataset.frame != null) {
+      videoFrame(node).finally(() => {
+        loading--
+        pump()
+      })
+      continue
+    }
     invoke('preview', { id: +node.dataset.thumb })
       .then((bytes) => {
         if (!node.isConnected) return
@@ -510,7 +519,7 @@ function pump() {
         img.onload = img.onerror = () => URL.revokeObjectURL(img.src)
         node.replaceChildren(img)
       })
-      .catch(() => (node.textContent = 'Preview unavailable'))
+      .catch(() => (node.textContent = 'แสดงตัวอย่างไม่ได้'))
       .finally(() => {
         loading--
         pump()
@@ -524,75 +533,359 @@ function notify(message) {
   toastTimer = setTimeout(() => ($('toast').hidden = true), 3600)
 }
 function modal(title, body) {
+  releaseMedia()
   $('modal').innerHTML =
     '<div class="panelhead"><h2 id="title">' +
     esc(title) +
     '</h2><div class="grow"></div>' +
-    (scanning ? '' : '<button data-action="close" aria-label="Close">' + icon('x') + '</button>') +
+    (scanning || deleting
+      ? ''
+      : '<button data-action="close" aria-label="ปิด">' + icon('x') + '</button>') +
     '</div>' +
     body
   if (!$('modal').open) $('modal').showModal()
   drawIcons()
   if (invoke) queuePreviews($('modal'))
 }
-function inspect(f) {
-  const preview =
-    f.type.id === 1 && (data.sample ? f.art != null : /^(jpeg|jpg|png|webp|bmp)$/.test(f.ext))
+const selectedFiles = new Set()
+let activeFile = null,
+  browsing = [],
+  deleting = false
+function isPicture(f) {
+  return /^(jpe?g|gif|webp|bmp|png|avif)$/.test(f.ext)
+}
+function isClip(f) {
+  return /^(mp4|mov|m4v|webm|mkv|avi|ogv)$/.test(f.ext)
+}
+function mediaUrl(f) {
+  return data.sample ? 'demo.mp4' : window.__TAURI__.core.convertFileSrc(String(f.id), 'vortexmedia')
+}
+function mini(f) {
+  if (isPicture(f)) {
+    if (data.sample) return '<span class="mini">' + image({ ...f, art: f.art ?? f.id % 6 }) + '</span>'
+    if (/^(png|bmp|jpe?g|webp)$/.test(f.ext))
+      return '<span class="mini" data-thumb="' + f.id + '">' + icon('image') + '</span>'
+  }
+  if (isClip(f))
+    return '<span class="mini videoIcon" data-frame="' + f.id + '">' + icon('play') + '</span>'
+  return glyph(f)
+}
+function videoFrame(node) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video')
+    v.muted = true
+    v.playsInline = true
+    v.preload = 'auto'
+    let finished = false
+    const end = () => {
+      if (finished) return
+      finished = true
+      clearTimeout(timeout)
+      v.onloadedmetadata = v.onseeked = v.onerror = null
+      v.removeAttribute('src')
+      v.load()
+      resolve()
+    }
+    const timeout = setTimeout(end, 5500)
+    v.onerror = end
+    v.onloadedmetadata = () => {
+      v.currentTime = Math.min(1, v.duration * 0.25 || 0)
+    }
+    v.onseeked = () => {
+      if (node.isConnected && v.videoWidth) {
+        const canvas = document.createElement('canvas')
+        canvas.width = 120
+        canvas.height = 80
+        const scale = Math.max(120 / v.videoWidth, 80 / v.videoHeight)
+        const w = v.videoWidth * scale,
+          h = v.videoHeight * scale
+        canvas.getContext('2d').drawImage(v, (120 - w) / 2, (80 - h) / 2, w, h)
+        node.prepend(canvas)
+      }
+      end()
+    }
+    v.src = mediaUrl(files[+node.dataset.frame])
+  })
+}
+function releaseMedia() {
+  const v = $('modal').querySelector('video')
+  if (v) {
+    v.pause()
+    v.onerror = null
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+function inspect(f, keep = false) {
+  if (!keep)
+    browsing = [...new Set([...$('main').querySelectorAll('[data-file]')].map((n) => +n.dataset.file))]
+  activeFile = f.id
+  const picture = isPicture(f),
+    clip = isClip(f)
+  const large = picture || clip
+  const idx = browsing.indexOf(f.id)
+  const media = picture
+    ? data.sample
+      ? image({ ...f, art: f.art ?? f.id % 6 })
+      : '<img id="picture" alt="' + esc(f.name) + '">'
+    : clip
+      ? '<video controls playsinline preload="metadata" id="viewerVideo" aria-label="เครื่องเล่นวิดีโอ"></video>'
+      : glyph(f)
+  const warning = picture
+    ? 'ไม่สามารถเปิดรูปได้ รูปอาจใหญ่เกิน 40 MiB หรือเป็นชนิดที่เครื่องไม่รองรับ'
+    : 'ไม่สามารถเล่นคลิปนี้ได้ โปรดตรวจสอบรูปแบบไฟล์หรือตัวถอดรหัสของเครื่อง'
+  const nav = (delta, symbol, label) =>
+    '<button aria-label="' +
+    label +
+    '" title="' +
+    label +
+    '" data-cycle="' +
+    delta +
+    '" ' +
+    (browsing.length < 2 ? 'disabled' : '') +
+    '>' +
+    icon(symbol) +
+    '</button>'
   modal(
-    'File details',
-    '<div class="detail">' +
-      (preview ? image(f) : glyph(f)) +
-      '<h2>' +
+    large ? (picture ? 'ดูรูปภาพ' : 'เล่นวิดีโอ') : 'รายละเอียดไฟล์',
+    '<div class="detail ' +
+      (large ? 'viewer' : '') +
+      '">' +
+      (large
+        ? '<div class="stage">' + media + '<span hidden id="broken">' + warning + '</span></div>'
+        : media) +
+      '<div class="viewnav">' +
+      nav(-1, 'chevron-left', 'ไฟล์ก่อนหน้า') +
+      '<div><h2>' +
       esc(f.name) +
-      '</h2><p>' +
-      esc(f.path) +
-      '</p><p>' +
+      '</h2><small>' +
       size(f.size) +
       ' · ' +
-      num(f.size) +
-      ' bytes · ' +
       date(f) +
+      (idx >= 0 ? ' · ' + (idx + 1) + ' / ' + browsing.length : '') +
+      '</small></div>' +
+      nav(1, 'chevron-right', 'ไฟล์ถัดไป') +
+      '</div>' +
+      '<p>' +
+      esc(f.path) +
       '</p>' +
-      (data.sample
-        ? '<small>Sample entry · No local file attached</small>'
-        : '<button class="primary" data-reveal="' +
+      (data.sample ? '<small>สื่อจำลองสำหรับลองใช้งาน · ไม่มีผลกับไฟล์จริง</small>' : '') +
+      '<div class="actions">' +
+      (picture
+        ? '<button class="outline" data-action="zoom">' + icon('maximize') + 'ขยายภาพ</button>'
+        : '') +
+      (!data.sample
+        ? '<button class="primary" data-reveal="' +
           f.id +
           '">' +
           icon('folder-open') +
-          'Show in folder</button>') +
-      '</div>',
+          'เปิดตำแหน่งไฟล์</button>'
+        : '') +
+      '<button class="danger" data-remove="' +
+      f.id +
+      '">' +
+      icon('trash-2') +
+      'ลบไฟล์</button></div></div>',
+  )
+  const el = $('picture') || $('viewerVideo')
+  if (el) {
+    el.onerror = () => {
+      el.hidden = true
+      if ($('broken')) $('broken').hidden = false
+    }
+    el.src = mediaUrl(f)
+  }
+  if ($('picture')) $('picture').onclick = () => toggleZoom()
+  $('modal').scrollTop = 0
+}
+function toggleZoom() {
+  const stage = $('modal').querySelector('.stage')
+  if (!stage) return
+  const on = stage.classList.toggle('zoom')
+  $('modal').querySelector('[data-action="zoom"]').innerHTML =
+    icon(on ? 'minimize' : 'maximize') + (on ? 'ย่อภาพ' : 'ขยายภาพ')
+  drawIcons()
+}
+function cycle(step) {
+  if (browsing.length < 2) return
+  const idx = (browsing.indexOf(activeFile) + step + browsing.length) % browsing.length
+  inspect(files[browsing[idx]], true)
+}
+document.addEventListener('keydown', (e) => {
+  if (
+    !$('modal').open ||
+    !$('modal').querySelector('.viewnav') ||
+    e.target.matches('video,input') ||
+    document.fullscreenElement
+  )
+    return
+  if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+    e.preventDefault()
+    cycle(e.key === 'ArrowRight' ? 1 : -1)
+  }
+})
+function row(f) {
+  return (
+    '<div class="rowwrap"><input type="checkbox" data-mark="' +
+    f.id +
+    '" aria-label="เลือก ' +
+    esc(f.name) +
+    '" ' +
+    (selectedFiles.has(f.id) ? 'checked' : '') +
+    '>' +
+    fileButton(f) +
+    '</div>'
   )
 }
+function selectionBar() {
+  const bar = $('selection')
+  bar.hidden = !selectedFiles.size
+  if (!bar.hidden) {
+    bar.innerHTML =
+      '<span>เลือก ' +
+      num(selectedFiles.size) +
+      ' ไฟล์ · ' +
+      size(sum(ids([...selectedFiles]))) +
+      '</span><button data-action="unselect">ยกเลิก</button><button class="danger" data-action="discard">' +
+      icon('trash-2') +
+      'ลบที่เลือก</button>'
+    drawIcons()
+  }
+}
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.mark == null) return
+  const id = +e.target.dataset.mark
+  if (e.target.checked && selectedFiles.size >= 100) {
+    e.target.checked = false
+    notify('เลือกได้ครั้งละไม่เกิน 100 ไฟล์')
+    return
+  }
+  if (e.target.checked) selectedFiles.add(id)
+  else selectedFiles.delete(id)
+  selectionBar()
+})
+let pendingIds = []
+function askDelete(selected) {
+  if (!selected.length || deleting) return
+  pendingIds = [...selected]
+  const sameGroup = data.duplicates.some((g) => g.every((id) => selected.includes(id)))
+  modal(
+    data.sample ? 'ลบรายการตัวอย่าง?' : 'ย้ายไปถังรีไซเคิล?',
+    '<p><b>' +
+      selected.length +
+      ' ไฟล์ · ' +
+      size(sum(ids(selected))) +
+      '</b></p>' +
+      '<div class="removeList">' +
+      ids(selected)
+        .map((f) => '<div>' + esc(f.path) + '<small>' + size(f.size) + '</small></div>')
+        .join('') +
+      '</div>' +
+      (sameGroup ? '<p class="red">คุณเลือกทุกสำเนาในกลุ่มไฟล์ซ้ำอย่างน้อยหนึ่งกลุ่ม</p>' : '') +
+      (data.sample
+        ? '<p>การทดลองนี้จะซ่อนเฉพาะรายการจำลอง เปิดหน้านี้ใหม่เพื่อคืนค่าตัวอย่าง</p>'
+        : '<p>ตรวจสอบชื่อไฟล์ก่อนยืนยัน แอปจะขอย้ายไฟล์ไปถังรีไซเคิลของ Windows หาก Windows เตือนว่าจะลบถาวร ให้กดยกเลิก</p>') +
+      '<div class="actions"><button class="outline" data-action="close">ยกเลิก</button><button id="confirmDelete" class="danger" data-action="confirm">' +
+      icon('trash-2') +
+      (data.sample ? 'ลบตัวอย่าง' : 'ย้ายไปถังรีไซเคิล') +
+      '</button></div>',
+  )
+  $('modal').querySelector('.outline').focus()
+}
+function removeSample(items) {
+  const kept = [],
+    map = new Map()
+  data.files.forEach((f, i) => {
+    if (!items.includes(i)) {
+      map.set(i, kept.length)
+      kept.push(f)
+    }
+  })
+  const update = (list) =>
+    list.map((g) => g.filter((i) => map.has(i)).map((i) => map.get(i))).filter((g) => g.length > 1)
+  load({
+    ...data,
+    files: kept,
+    duplicates: update(data.duplicates),
+    similar: update(data.similar),
+    indexed: kept.filter((f) => f.body).length,
+  })
+}
+async function confirmDelete() {
+  if (deleting || !pendingIds.length || !$('confirmDelete')) return
+  const target = pendingIds
+  pendingIds = []
+  if (data.sample) {
+    $('modal').close()
+    removeSample(target)
+    notify('ลบเฉพาะรายการตัวอย่างแล้ว')
+    return
+  }
+  if (!invoke) return
+  deleting = true
+  modal('กำลังย้ายไฟล์', '<p>กำลังติดต่อถังรีไซเคิลของ Windows…</p><progress></progress>')
+  let message
+  try {
+    const count = await invoke('recycle_files', { rows: target.map((id) => [id, files[id].path]) })
+    message =
+      count === target.length
+        ? 'ย้ายไปถังรีไซเคิลแล้ว ' + count + ' ไฟล์'
+        : 'ย้ายสำเร็จ ' + count + ' จาก ' + target.length + ' ไฟล์'
+  } catch (e) {
+    message = String(e)
+  } finally {
+    deleting = false
+    $('modal').close()
+  }
+  await start(true)
+  notify(message)
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || b.disabled) return
+  const d = b.dataset
+  if (d.cycle) cycle(+d.cycle)
+  if (d.remove != null) askDelete([+d.remove])
+  if (d.action === 'zoom') toggleZoom()
+  if (d.action === 'discard') askDelete([...selectedFiles])
+  if (d.action === 'unselect') {
+    selectedFiles.clear()
+    document.querySelectorAll('[data-mark]').forEach((x) => (x.checked = false))
+    selectionBar()
+  }
+  if (d.action === 'confirm') confirmDelete()
+})
+
 function details() {
   const items = [
-    ['Files scanned', num(files.length)],
-    ['Text files indexed', num(data.indexed)],
-    ['Text files skipped', num(data.textSkipped)],
-    ['Skipped paths', num(data.skipped)],
-    ['Unreadable hash candidates', num(data.hashErrors)],
-    ['Image previews skipped', num(data.photoErrors)],
+    ['ไฟล์ที่สแกน', num(files.length)],
+    ['ไฟล์ที่ค้นหาเนื้อหาได้', num(data.indexed)],
+    ['ไฟล์ข้อความที่ข้าม', num(data.textSkipped)],
+    ['รายการที่ข้าม', num(data.skipped)],
+    ['ไฟล์ที่อ่านเพื่อเทียบแฮชไม่ได้', num(data.hashErrors)],
+    ['รูปภาพที่ข้ามการวิเคราะห์', num(data.photoErrors)],
   ]
   modal(
-    'Scan details',
+    'รายละเอียดการสแกน',
     '<p>' +
       esc(data.root) +
       '</p>' +
-      (data.sample ? '<p>These are fictional sample records for exploring Vortex.</p>' : '') +
-      (data.truncated ? '<p>Partial scan. The 100,000 file limit was reached.</p>' : '') +
+      (data.sample ? '<p>รายการเหล่านี้เป็นข้อมูลจำลองสำหรับทดลองใช้ Vortex</p>' : '') +
+      (data.truncated ? '<p>แสดงเพียงบางส่วน เพราะสแกนครบขีดจำกัด 100,000 ไฟล์แล้ว</p>' : '') +
       items.map(([k, v]) => '<div class="pair">' + k + '<strong>' + v + '</strong></div>').join('') +
-      '<p>Text search covers common UTF-8 text and source files up to 512 KB each and 64 MB in total. Image analysis supports JPEG, PNG, WebP and BMP up to 40 MB each.</p>',
+      '<p>ค้นหาเนื้อหาในไฟล์ข้อความและโค้ด UTF-8 ขนาดไม่เกิน 512 KiB ต่อไฟล์ รวม 64 MiB ต่อรอบ วิเคราะห์ภาพ JPEG, PNG, WebP และ BMP ขนาดไม่เกิน 40 MiB ต่อภาพ</p>',
   )
 }
 function help() {
   modal(
-    'Quick guide',
+    'วิธีใช้งาน',
     '<p><b>' +
-      (!invoke ? 'Portfolio preview.' : 'Start with Choose folder.') +
+      (!invoke ? 'ตัวอย่างสำหรับลองใช้งาน' : 'เริ่มจากปุ่ม “เลือกโฟลเดอร์”') +
       '</b> ' +
       (!invoke
-        ? 'This browser preview uses sample records. Run Vortex.exe on Windows to scan a real folder.'
-        : 'Choose a folder you trust. Vortex builds its index in memory and never deletes files. Rescan after changes.') +
-      '</p><p><b>Search.</b> Press Ctrl K to find part of a path or whole words in supported text files. Click a file to see details.</p><p><b>Storage map.</b> Select a colored area to inspect that file type. Sizes are logical bytes. Hard links and compression can affect physical disk use.</p><p><b>Review.</b> Duplicates use file hashes. Similar images use a visual fingerprint and may include false matches.</p>',
+        ? 'หน้านี้ใช้ข้อมูลและคลิปจำลอง หากต้องการดูไฟล์ในเครื่อง ให้เปิด Vortex.exe บน Windows'
+        : 'เลือกโฟลเดอร์ที่เชื่อถือได้ แอปเก็บดัชนีในหน่วยความจำ กดช่องเลือกหน้าไฟล์เพื่อย้ายหลายรายการไปถังรีไซเคิล กรุณาตรวจชื่อก่อนยืนยัน') +
+      '</p><p><b>ค้นหา</b> กด Ctrl K แล้วพิมพ์ชื่อไฟล์หรือข้อความ กดชื่อไฟล์เพื่อเปิดดูรูปหรือเล่นคลิป ใช้ปุ่มลูกศรซ้ายขวาเพื่อเปลี่ยนไฟล์ และกด Esc เพื่อปิด</p><p><b>แผนที่การใช้พื้นที่</b> กดพื้นที่สีเพื่อดูไฟล์แต่ละประเภท ขนาดไฟล์อาจต่างจากพื้นที่ดิสก์ที่ใช้จริง</p><p><b>ตรวจไฟล์ซ้ำ</b> แอปเทียบค่าแฮชเพื่อหาไฟล์ซ้ำ ส่วนภาพคล้ายกันเป็นผลประมาณจากลักษณะภาพ ควรเปิดเปรียบเทียบด้วยตาอีกครั้ง</p>',
   )
 }
 async function start(refresh, startup = false) {
@@ -603,8 +896,8 @@ async function start(refresh, startup = false) {
   }
   scanning = true
   modal(
-    'Choose a folder',
-    '<p id="stage">Waiting for the folder picker…</p><progress id="bar"></progress><button id="stop" class="outline" data-action="cancel" hidden>Cancel scan</button>',
+    'เลือกโฟลเดอร์',
+    '<p id="stage">กำลังรอให้เลือกโฟลเดอร์…</p><progress id="bar"></progress><button id="stop" class="outline" data-action="cancel" hidden>ยกเลิกการสแกน</button>',
   )
   const interval = setInterval(async () => {
     const status = await invoke('progress').catch(() => null)
@@ -612,7 +905,13 @@ async function start(refresh, startup = false) {
     const [step, n, total] = status
     $('stop').hidden = false
     $('stage').textContent =
-      ['Preparing', 'Finding files', 'Indexing text', 'Verifying duplicates', 'Comparing images'][step] +
+      [
+        'กำลังเตรียมข้อมูล',
+        'กำลังค้นหาไฟล์',
+        'กำลังสร้างดัชนีข้อความ',
+        'กำลังตรวจไฟล์ซ้ำ',
+        'กำลังเปรียบเทียบภาพ',
+      ][step] +
       ' · ' +
       num(n) +
       (total ? ' / ' + num(total) : '')
@@ -626,10 +925,7 @@ async function start(refresh, startup = false) {
     if (report) {
       load(report)
       notify(
-        'Scan complete · ' +
-          num(files.length) +
-          ' files' +
-          (report.truncated ? ' · Partial results' : ''),
+        'สแกนเสร็จแล้ว · ' + num(files.length) + ' ไฟล์' + (report.truncated ? ' · ผลลัพธ์บางส่วน' : ''),
       )
     }
   } catch (e) {
@@ -641,10 +937,13 @@ async function start(refresh, startup = false) {
   }
 }
 $('modal').oncancel = (e) => {
-  if (scanning) e.preventDefault()
+  if (scanning || deleting) e.preventDefault()
 }
 $('modal').onclose = () => {
-  if (!$('modal').open) $('modal').replaceChildren()
+  if (!$('modal').open) {
+    releaseMedia()
+    $('modal').replaceChildren()
+  }
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button')
@@ -683,8 +982,8 @@ document.addEventListener('click', async (e) => {
       break
     case 'mapinfo':
       modal(
-        'Storage map',
-        '<p>Each area represents the share of total file bytes taken up by a file type. Click a block or its legend to see matching files, largest first.</p>',
+        'แผนที่การใช้พื้นที่',
+        '<p>ขนาดของแต่ละบล็อกแสดงสัดส่วนพื้นที่ของไฟล์แต่ละประเภท กดบล็อกสีหรือชื่อประเภทเพื่อดูรายการเรียงจากไฟล์ใหญ่ไปเล็ก</p>',
       )
       break
     case 'details':
@@ -698,7 +997,7 @@ document.addEventListener('click', async (e) => {
       break
     case 'cancel':
       b.disabled = true
-      b.textContent = 'Stopping…'
+      b.textContent = 'กำลังหยุด…'
       await invoke('cancel')
       break
     case 'close':
@@ -708,6 +1007,8 @@ document.addEventListener('click', async (e) => {
 })
 $('query').oninput = () => {
   clearTimeout(timer)
+  selectedFiles.clear()
+  selectionBar()
   const token = ++version
   query = $('query').value.trim()
   if (!query) {
@@ -757,6 +1058,31 @@ async function boot() {
     const rendered = document.querySelectorAll('.file').length
     const thumbnail = files.find((f) => f.ext === 'png')
     const jpeg = thumbnail ? await invoke('preview', { id: thumbnail.id }) : null
+    const clip = files.find((f) => f.ext === 'mp4')
+    if (thumbnail) {
+      inspect(thumbnail)
+      await $('picture').decode()
+      if (!$('picture').naturalWidth) throw Error('Image check failed')
+    }
+    if (clip) {
+      inspect(clip)
+      const v = $('viewerVideo')
+      v.muted = true
+      await new Promise((ok, fail) => {
+        v.addEventListener('loadedmetadata', ok, { once: true })
+        v.addEventListener('error', fail, { once: true })
+      })
+      await new Promise((ok, fail) => {
+        v.addEventListener('seeked', ok, { once: true })
+        v.addEventListener('error', fail, { once: true })
+        v.currentTime = v.duration * 0.7
+      })
+      const pos = v.currentTime
+      await v.play()
+      await new Promise((ok) => setTimeout(ok, 550))
+      if (!(v.currentTime > pos && v.videoWidth > 0)) throw Error('Playback check failed')
+      v.pause()
+    }
     passed =
       !data.sample &&
       rendered === Math.min(files.length, 6) &&

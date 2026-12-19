@@ -996,3 +996,298 @@ progress {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@font-face {
+  font-family: NotoThai;
+  src: url(thai.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  font-family: Manrope, NotoThai, 'Leelawadee UI', sans-serif;
+}
+.eyebrow {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+h1,
+h2,
+.tile b {
+  letter-spacing: 0;
+}
+.privacy small {
+  font-size: 12px;
+}
+#nav button {
+  font-size: 14px;
+}
+.crumb span:first-of-type {
+  padding: 2px 0;
+}
+.metric strong {
+  line-height: 1.3;
+}
+#selection {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: #182546;
+  color: white;
+  padding: 10px 14px;
+  box-shadow: 0 5px 24px #17254633;
+  z-index: 10;
+  white-space: nowrap;
+}
+#selection button {
+  font-size: 13px;
+}
+#selection button:not(.danger):hover {
+  background: #394565;
+  color: white;
+}
+.danger {
+  background: #ffedf1;
+  color: #bd2448;
+  font-size: 13px;
+  font-weight: 720;
+  min-height: 40px;
+  padding: 7px 14px;
+}
+.danger:hover,
+#confirmDelete {
+  background: #cf284e;
+  color: white;
+}
+#confirmDelete:hover {
+  background: #b21e3d;
+}
+#selection:not([hidden]) ~ #toast {
+  bottom: 96px;
+}
+body:has(#selection:not([hidden])) main {
+  padding-bottom: 100px;
+}
+.rowwrap {
+  position: relative;
+}
+.rowwrap input {
+  position: absolute;
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+  left: 17px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  z-index: 2;
+  cursor: pointer;
+}
+.rowwrap:has(input:checked) .file {
+  background: #eff2ff;
+}
+.rowwrap .file,
+.labels {
+  padding-left: 46px;
+  grid-template-columns: 44px minmax(0, 1.55fr) minmax(0, 1fr) 126px 89px 16px;
+}
+.rowwrap .file {
+  height: 59px;
+}
+.rowwrap:not(:last-child) {
+  border-bottom: 1px solid #f0f2f7;
+}
+.rowwrap .file .mini {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #edf1ff;
+  color: #435ef3;
+}
+.mini img,
+.mini canvas,
+.mini svg.art {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  margin: 0;
+  max-width: none;
+}
+.mini.videoIcon {
+  background: #222e51 !important;
+}
+.videoIcon svg {
+  width: 16px;
+  height: 16px;
+  position: relative;
+  color: white;
+  fill: white;
+  filter: drop-shadow(0 1px 2px #0007);
+}
+dialog:has(.viewer) {
+  width: min(970px, 96vw);
+  padding: 0 20px 16px;
+}
+dialog:has(.viewer) .panelhead {
+  padding: 12px 0;
+  min-height: 46px;
+  margin-bottom: 4px;
+}
+.viewer .stage {
+  width: 100%;
+  background: #0e1528;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  height: min(54vh, 600px);
+  overflow: auto;
+  color: #ebeffd;
+}
+.stage video,
+.stage img,
+.stage .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: min(54vh, 600px);
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+  background: transparent;
+  margin: 0;
+}
+.stage img,
+.stage .art {
+  cursor: zoom-in;
+}
+.stage.zoom {
+  display: block;
+}
+.stage.zoom img,
+.stage.zoom .art {
+  width: 200%;
+  height: auto;
+  max-height: none;
+  cursor: zoom-out;
+}
+#broken {
+  padding: 20px;
+}
+.viewnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 5px;
+}
+.viewnav h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.viewnav button {
+  border: 1px solid var(--border);
+}
+.viewnav button:disabled {
+  opacity: 0.3;
+}
+.detail p {
+  margin: 4px 0 10px;
+  font-size: 12px;
+}
+.actions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.removeList {
+  max-height: 36vh;
+  overflow: auto;
+  border-block: 1px solid var(--border);
+  padding: 0 4px;
+}
+.removeList > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.removeList small {
+  white-space: nowrap;
+}
+.red {
+  color: #bd2448;
+  font-weight: 700;
+}
+@media (max-width: 1110px) {
+  .rowwrap .file,
+  .labels {
+    grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1fr) 102px 80px 16px;
+  }
+  .key button {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .rowwrap .file,
+  .labels {
+    grid-template-columns: 44px minmax(0, 1fr) 78px 15px;
+    padding-left: 36px;
+  }
+  .rowwrap input {
+    left: 10px;
+  }
+  #nav button {
+    font-size: 12px;
+  }
+  #selection {
+    width: 94%;
+    bottom: 74px;
+    font-size: 11px;
+    gap: 4px;
+    padding: 6px;
+  }
+  #selection button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .key button {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .key strong {
+    font-size: 11px;
+  }
+  .metric label {
+    font-size: 11px;
+  }
+  .viewer .stage,
+  .stage video,
+  .stage img,
+  .stage .art {
+    height: 37vh;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  dialog:has(.viewer) {
+    padding: 0 12px 15px;
+  }
+}

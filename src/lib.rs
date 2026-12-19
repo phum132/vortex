@@ -39,7 +39,7 @@ impl Progress {
     }
     fn check(&self) -> Result<()> {
         if self.cancelled.load(Relaxed) {
-            return Err("Scan cancelled".into());
+            return Err("ยกเลิกการสแกนแล้ว".into());
         }
         Ok(())
     }
@@ -102,7 +102,7 @@ impl Entry {
     }
     fn hash(&self, root: &Path, progress: &Progress) -> Result<blake3::Hash> {
         if !self.unchanged(root) {
-            return Err("File changed".into());
+            return Err("ไฟล์มีการเปลี่ยนแปลง".into());
         }
         let mut f = File::open(root.join(&self.path))?;
         let mut buffer = vec![0; 256 * 1024];
@@ -116,12 +116,12 @@ impl Entry {
             }
             read += n as u64;
             if read > self.size {
-                return Err("File grew".into());
+                return Err("ขนาดไฟล์เพิ่มขึ้น".into());
             }
             state.update(&buffer[..n]);
         }
         if read != self.size || !self.unchanged(root) {
-            return Err("File changed".into());
+            return Err("ไฟล์มีการเปลี่ยนแปลง".into());
         }
         Ok(state.finalize())
     }
@@ -131,7 +131,7 @@ impl Workspace {
     pub fn search(&self, q: &str) -> Result<Vec<usize>> {
         let needle = q.trim().to_lowercase();
         if needle.len() > 1024 {
-            return Err("Search is too long".into());
+            return Err("คำค้นหายาวเกินไป".into());
         }
         let mut ids = self.content.find(&needle)?;
         ids.extend(
@@ -147,16 +147,16 @@ impl Workspace {
         Ok(ids)
     }
     pub fn resolve(&self, id: usize) -> Result<PathBuf> {
-        let f = self.report.files.get(id).ok_or("Unknown file")?;
+        let f = self.report.files.get(id).ok_or("ไม่พบไฟล์นี้")?;
         if !f.unchanged(&self.root) {
-            return Err("File changed. Rescan this folder.".into());
+            return Err("ไฟล์มีการเปลี่ยนแปลง กรุณาสแกนโฟลเดอร์นี้อีกครั้ง".into());
         }
         Ok(self.root.join(&f.path))
     }
     pub fn preview(&self, id: usize) -> Result<Vec<u8>> {
         let p = self.resolve(id)?;
         if self.report.files[id].size > PHOTO_LIMIT || !photos::supported(&p) {
-            return Err("Preview unavailable".into());
+            return Err("ไม่สามารถแสดงตัวอย่าง".into());
         }
         photos::thumbnail(&p)
     }
@@ -164,7 +164,7 @@ impl Workspace {
         let start = Instant::now();
         let root = folder.canonicalize()?;
         if !root.is_dir() {
-            return Err("Choose a directory".into());
+            return Err("กรุณาเลือกโฟลเดอร์".into());
         }
         let mut files = vec![];
         let mut skipped = 0;

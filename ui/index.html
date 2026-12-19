@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Vortex · Local file intelligence</title>
+    <title>Vortex · ค้นหาไฟล์และสำรวจพื้นที่จัดเก็บ</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="data:," />
     <script src="icons.js" defer></script>
@@ -20,17 +20,18 @@
         >Vortex
       </div>
       <div class="scroll">
-        <div class="eyebrow">Workspace</div>
+        <div class="eyebrow">พื้นที่ทำงาน</div>
         <nav id="nav"></nav>
         <div class="line"></div>
-        <div class="eyebrow">File types</div>
+        <div class="eyebrow">ประเภทไฟล์</div>
         <nav id="types"></nav>
       </div>
       <div class="foot">
-        <button data-action="details"><i data-lucide="activity"></i>Scan details</button
-        ><button data-action="help"><i data-lucide="book-open"></i>Quick guide</button>
+        <button data-action="details"><i data-lucide="activity"></i>รายละเอียดการสแกน</button
+        ><button data-action="help"><i data-lucide="book-open"></i>วิธีใช้งาน</button>
         <div class="privacy">
-          <i data-lucide="shield-check"></i><span>Local only<small>Read-only workspace</small></span>
+          <i data-lucide="shield-check"></i
+          ><span>ความเป็นส่วนตัว<small>ข้อมูลอยู่ในเครื่อง</small></span>
         </div>
       </div>
     </aside>
@@ -43,20 +44,26 @@
             id="query"
             maxlength="160"
             spellcheck="false"
-            placeholder="Search files or text content…"
+            placeholder="ค้นหาชื่อไฟล์หรือข้อความในไฟล์…"
             aria-label="Search files or text content"
           /><kbd>Ctrl K</kbd>
         </div>
         <div class="grow"></div>
-        <button id="rescan" data-action="refresh" title="Rescan folder" aria-label="Rescan folder">
+        <button
+          id="rescan"
+          data-action="refresh"
+          title="สแกนโฟลเดอร์อีกครั้ง"
+          aria-label="สแกนโฟลเดอร์อีกครั้ง"
+        >
           <i data-lucide="refresh-cw"></i>
         </button>
         <button id="choose" data-action="choose" class="primary">
-          <i data-lucide="folder-open"></i>Choose folder
+          <i data-lucide="folder-open"></i>เลือกโฟลเดอร์
         </button>
       </header>
       <main id="main"></main>
     </div>
+    <div id="selection" hidden></div>
     <dialog id="modal" aria-labelledby="title"></dialog>
     <div id="toast" hidden role="status"></div>
   </body>

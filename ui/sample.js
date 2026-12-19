@@ -18,51 +18,51 @@ window.sampleReport = function () {
     const id = add(path, size, body)
     duplicates.push([id, add(other, size, body)])
   }
-  add('Films/North Atlantic - Final Cut.mov', 4280)
-  add('Travel/Iceland/Midnight Sun.mp4', 2980)
-  pair('Studio/Showreel 2026.mp4', 1660, 'Archive/Showreel - copy.mp4')
-  add('Design/Brand assets.zip', 1450)
-  add('Recordings/Launch keynote.mkv', 1250)
-  add('Design/Product renders.psd', 1130)
-  pair('Backups/Source bundle.zip', 865, 'Downloads/source (1).zip')
-  pair('Music/Studio session.wav', 418, 'Archive/Studio session.wav')
-  pair('Design/Lookbook.pdf', 116, 'Downloads/lookbook-final.pdf', 'campaign identity typography')
-  add('Notes/Project brief.md', 0.34, 'photography campaign budget concept and timeline')
+  add('ภาพยนตร์/แอตแลนติกเหนือ - ฉบับตัดต่อ.mov', 4280)
+  add('ท่องเที่ยว/ไอซ์แลนด์/พระอาทิตย์เที่ยงคืน.mp4', 2980)
+  pair('สตูดิโอ/รวมผลงาน 2026.mp4', 1660, 'คลังงาน/รวมผลงาน - สำเนา.mp4')
+  add('งานออกแบบ/ชุดโลโก้.zip', 1450)
+  add('บันทึกงาน/เปิดตัวสินค้า.mkv', 1250)
+  add('งานออกแบบ/ภาพสินค้า.psd', 1130)
+  pair('สำรอง/ซอร์สโค้ด.zip', 865, 'ดาวน์โหลด/ซอร์สโค้ด (1).zip')
+  pair('เพลง/บันทึกเสียง.wav', 418, 'คลังงาน/บันทึกเสียง.wav')
+  pair('งานออกแบบ/แคตตาล็อก.pdf', 116, 'ดาวน์โหลด/แคตตาล็อกฉบับจริง.pdf', 'campaign identity typography')
+  add('บันทึก/รายละเอียดโครงการ.md', 0.34, 'งบประมาณโครงการถ่ายภาพและกำหนดส่งงาน photography campaign budget concept and timeline')
   const scenes = [
-    'Dune study',
-    'Alpine dusk',
-    'Pacific coast',
-    'Blue hour',
-    'Desert light',
-    'Forest lake',
+    'เนินทราย',
+    'พลบค่ำบนเขา',
+    'ชายฝั่งแปซิฟิก',
+    'ยามโพล้เพล้',
+    'แสงกลางทะเลทราย',
+    'ทะเลสาบกลางป่า',
   ]
   scenes.forEach((name, i) =>
     similar.push(
       [0, 1, 2].map((j) =>
-        add('Photos/' + name + ['.jpg', ' - edit.jpg', ' - small.webp'][j], 42 - i * 2 - j * 8, '', i),
+        add('ภาพถ่าย/' + name + ['.jpg', ' - แต่งสี.jpg', ' - ย่อขนาด.webp'][j], 42 - i * 2 - j * 8, '', i),
       ),
     ),
   )
   const batches = [
-    ['Footage', 'Sequence', 'mov', 13, 195],
-    ['Photos', 'Frame', 'jpg', 352, 16],
-    ['Music', 'Track', 'flac', 72, 31],
-    ['Archive', 'Snapshot', 'zip', 9, 205],
-    ['Research', 'Field notes', 'pdf', 129, 23],
-    ['Projects', 'Module', 'rs', 215, 0.09],
-    ['Materials', 'Texture', 'bin', 14, 62],
-    ['Projects', 'Terrain', 'obj', 6, 55],
+    ['คลิปวิดีโอ', 'ฉาก', 'mov', 13, 195],
+    ['ภาพถ่าย', 'ภาพ', 'jpg', 352, 16],
+    ['เพลง', 'เพลงที่', 'flac', 72, 31],
+    ['คลังงาน', 'สำเนา', 'zip', 9, 205],
+    ['งานวิจัย', 'บันทึกภาคสนาม', 'pdf', 129, 23],
+    ['โครงการ', 'โมดูล', 'rs', 215, 0.09],
+    ['วัสดุ', 'พื้นผิว', 'bin', 14, 62],
+    ['โครงการ', 'ภูมิประเทศ', 'obj', 6, 55],
   ]
   for (const [dir, prefix, ext, count, mb] of batches) {
     for (let i = 0; i < count; i++) {
       const file = prefix + ' ' + String(i + 1).padStart(3, '0') + '.' + ext
       const n = mb * (1 + ((i * 53) % 91) / 190)
-      if (i % 27 === 18) pair(dir + '/' + file, n, 'Backup/' + file)
+      if (i % 27 === 18) pair(dir + '/' + file, n, 'สำรอง/' + file)
       else add(dir + '/' + file, n, ext === 'rs' ? 'fn main render geometry vertex vector' : '')
     }
   }
   return {
-    root: 'Studio workspace',
+    root: 'โฟลเดอร์งานสตูดิโอ',
     files,
     duplicates,
     similar,
