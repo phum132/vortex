@@ -45,17 +45,15 @@
             maxlength="160"
             spellcheck="false"
             placeholder="ค้นหาชื่อไฟล์หรือข้อความในไฟล์…"
-            aria-label="Search files or text content"
+            aria-label="ค้นหาไฟล์"
           /><kbd>Ctrl K</kbd>
         </div>
         <div class="grow"></div>
-        <button
-          id="rescan"
-          data-action="refresh"
-          title="สแกนโฟลเดอร์อีกครั้ง"
-          aria-label="สแกนโฟลเดอร์อีกครั้ง"
-        >
+        <button id="rescan" data-action="refresh" title="สแกนอีกครั้ง" aria-label="สแกนอีกครั้ง">
           <i data-lucide="refresh-cw"></i>
+        </button>
+        <button id="computer" data-action="computer" class="outline" hidden>
+          <i data-lucide="hard-drive"></i>ทั้งเครื่อง
         </button>
         <button id="choose" data-action="choose" class="primary">
           <i data-lucide="folder-open"></i>เลือกโฟลเดอร์

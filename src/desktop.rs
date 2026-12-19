@@ -3,6 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tauri::{Manager, State};
+use vortex::machine::{Analysis, Inventory, Page, fixed_drives};
 use vortex::{Progress, Report, Workspace};
 
 type Reply<T> = Result<T, String>;
@@ -70,6 +71,86 @@ async fn scan(store: State<'_, Store>, refresh: bool, startup: bool) -> Reply<Op
     let report = ws.report.clone();
     session.loaded = Some((folder, Arc::new(ws)));
     Ok(Some(report))
+}
+#[tauri::command]
+async fn scan_computer(store: State<'_, Store>) -> Reply<Inventory> {
+    let p = Arc::new(Progress::default());
+    {
+        let mut s = store.lock().unwrap();
+        if s.scan.is_some() {
+            return Err("มีการสแกนอยู่แล้ว".into());
+        }
+        s.scan = Some(p.clone())
+    }
+    let result =
+        tauri::async_runtime::spawn_blocking(move || Workspace::inventory(&fixed_drives(), &p))
+            .await;
+    let mut s = store.lock().unwrap();
+    s.scan = None;
+    let (ws, summary) = result
+        .map_err(|_| "การสแกนหยุดลง")?
+        .map_err(|e| e.to_string())?;
+    s.loaded = Some((PathBuf::new(), Arc::new(ws)));
+    Ok(summary)
+}
+#[tauri::command]
+fn displayed(window: tauri::WebviewWindow, store: State<Store>) -> Reply<()> {
+    let ws = current(&store)?;
+    let r = &ws.report;
+    let title = if r.root.starts_with("ทั้งเครื่อง") {
+        format!(
+            "Vortex | {} | {} files | {} skipped | {} ms",
+            r.root,
+            r.files.len(),
+            r.skipped,
+            r.elapsed_ms
+        )
+    } else {
+        "Vortex".to_string()
+    };
+    window.set_title(&title).map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn computer_page(
+    store: State<'_, Store>,
+    query: String,
+    filter: i32,
+    order: String,
+    page: usize,
+    subset: Option<Vec<usize>>,
+) -> Reply<Page> {
+    let ws = current(&store)?;
+    tauri::async_runtime::spawn_blocking(move || ws.page(&query, filter, &order, page, subset))
+        .await
+        .map_err(|_| "ไม่สามารถแสดงหน้านี้ได้".into())
+}
+#[tauri::command]
+fn computer_entries(store: State<Store>, ids: Vec<usize>) -> Reply<Vec<(usize, vortex::Entry)>> {
+    if ids.len() > 160 {
+        return Err("เลือกไฟล์มากเกินไป".into());
+    }
+    let ws = current(&store)?;
+    Ok(ids
+        .into_iter()
+        .filter_map(|i| ws.report.files.get(i).cloned().map(|row| (i, row)))
+        .collect())
+}
+#[tauri::command]
+async fn analyze_computer(store: State<'_, Store>, pictures: bool) -> Reply<Analysis> {
+    let p = Arc::new(Progress::default());
+    let ws = current(&store)?;
+    {
+        let mut s = store.lock().unwrap();
+        if s.scan.is_some() {
+            return Err("มีการสแกนอยู่แล้ว".into());
+        }
+        s.scan = Some(p.clone())
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || ws.analyze(pictures, &p)).await;
+    store.lock().unwrap().scan = None;
+    result
+        .map_err(|_| "การวิเคราะห์หยุดลง")?
+        .map_err(|e| e.to_string())
 }
 #[tauri::command]
 fn progress(store: State<Store>) -> Option<[usize; 3]> {
@@ -159,10 +240,12 @@ fn startup_mode() -> &'static str {
         .is_some_and(|s| s == "--self-test")
     {
         "test"
+    } else if std::env::args_os().nth(1).is_some_and(|v| v == "--all") {
+        "all"
     } else if std::env::args_os().nth(1).is_some() {
         "folder"
     } else {
-        "sample"
+        "choose"
     }
 }
 #[tauri::command]
@@ -192,6 +275,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             scan,
+            scan_computer,
+            analyze_computer,
+            computer_page,
+            computer_entries,
+            displayed,
             progress,
             cancel,
             search,

@@ -1,5 +1,6 @@
 //! Read-only, in-memory workspace. The UI receives relative paths and opaque row IDs.
 mod content;
+pub mod machine;
 mod photos;
 use content::Content;
 use rayon::prelude::*;
@@ -78,7 +79,7 @@ pub struct Report {
 pub struct Workspace {
     root: PathBuf,
     pub report: Report,
-    content: Content,
+    content: Option<Content>,
 }
 #[cfg(windows)]
 fn special(m: &fs::Metadata) -> bool {
@@ -96,11 +97,17 @@ impl Entry {
         let p = root.join(&self.path);
         fs::symlink_metadata(&p).is_ok_and(|m| {
             m.is_file() && !special(&m) && m.len() == self.size && m.modified().ok() == self.stamp
-        }) && p
-            .canonicalize()
-            .is_ok_and(|actual| actual.starts_with(root))
+        }) && p.canonicalize().is_ok_and(|actual| {
+            if root.as_os_str().is_empty() {
+                actual.to_string_lossy().trim_start_matches(r"\\?\")
+                    == p.to_string_lossy().trim_start_matches(r"\\?\")
+            } else {
+                actual.starts_with(root)
+            }
+        })
     }
     fn hash(&self, root: &Path, progress: &Progress) -> Result<blake3::Hash> {
+        progress.check()?;
         if !self.unchanged(root) {
             return Err("ไฟล์มีการเปลี่ยนแปลง".into());
         }
@@ -133,7 +140,10 @@ impl Workspace {
         if needle.len() > 1024 {
             return Err("คำค้นหายาวเกินไป".into());
         }
-        let mut ids = self.content.find(&needle)?;
+        let mut ids = match &self.content {
+            Some(c) => c.find(&needle)?,
+            None => vec![],
+        };
         ids.extend(
             self.report
                 .files
@@ -150,6 +160,9 @@ impl Workspace {
         let f = self.report.files.get(id).ok_or("ไม่พบไฟล์นี้")?;
         if !f.unchanged(&self.root) {
             return Err("ไฟล์มีการเปลี่ยนแปลง กรุณาสแกนโฟลเดอร์นี้อีกครั้ง".into());
+        }
+        if self.root.as_os_str().is_empty() {
+            return Ok(f.path.canonicalize()?);
         }
         Ok(self.root.join(&f.path))
     }
@@ -304,7 +317,7 @@ impl Workspace {
         Ok(Self {
             root,
             report,
-            content,
+            content: Some(content),
         })
     }
 }

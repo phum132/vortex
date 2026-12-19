@@ -55,30 +55,43 @@ let data,
   previewQueue = [],
   loading = 0
 const pageSize = 40
+let machineGroup = null,
+  fetchToken = 0
+const needsCheck = (section) => data.machine && !(section === 2 ? data.checkedDup : data.checkedPix)
 const ids = (g) => g.map((i) => files[i])
 const sum = (rows) => rows.reduce((s, f) => s + f.size, 0)
+function decorate(f, id) {
+  const path = f.path.replaceAll('\\', '/')
+  const name = path.split('/').pop()
+  const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : ''
+  const type = ext
+    ? categories.find((c) => c.list.includes(ext)) || categories.at(-1)
+    : categories.at(-1)
+  return { ...f, id, name, ext, dir: path.slice(0, -name.length - 1), type }
+}
 function load(report) {
   data = report
-  files = data.files.map((f, id) => {
-    const path = f.path.replaceAll('\\', '/')
-    const name = path.split('/').pop()
-    const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : ''
-    const type = ext
-      ? categories.find((c) => c.list.includes(ext)) || categories.at(-1)
-      : categories.at(-1)
-    return { ...f, id, name, ext, dir: path.slice(0, -name.length - 1), type }
-  })
+  if (data.machine) Object.assign(data, { duplicates: [], similar: [], hashErrors: 0, photoErrors: 0 })
+  files = data.files.map(decorate)
   total = sum(files)
   stats = categories.map((c) => {
+    if (data.machine) return { ...c, count: data.totals[c.id][0], bytes: data.totals[c.id][1] }
     const group = files.filter((f) => f.type === c)
     return { ...c, bytes: sum(group), count: group.length }
   })
+  if (data.machine) total = stats.reduce((n, c) => n + c.bytes, 0)
+  $('query').placeholder = data.machine
+    ? 'ค้นหาชื่อไฟล์หรือพาธทุกไดรฟ์…'
+    : 'ค้นหาชื่อไฟล์หรือข้อความในไฟล์…'
   extra = data.duplicates.reduce((n, g) => n + files[g[0]].size * (g.length - 1), 0)
   copies = data.duplicates.reduce((n, g) => n + g.length - 1, 0)
-  $('rescan').hidden = !!data.sample
+  $('rescan').hidden = !!(data.sample || data.noFolder)
+  $('query').disabled = !!data.noFolder
+  document.querySelector('.foot [data-action="details"]').disabled = !!data.noFolder
   go(0)
 }
-function go(section, type = -1) {
+function go(section, type = -1, group = null) {
+  machineGroup = data.machine ? group : null
   selectedFiles.clear()
   selectionBar()
   version++
@@ -87,7 +100,7 @@ function go(section, type = -1) {
   filter = type
   page = 0
   order = 'size'
-  matches = null
+  matches = !data.machine && group ? new Set(group) : null
   query = ''
   $('query').value = ''
   paint()
@@ -105,7 +118,7 @@ function nav() {
         title +
         (i > 1
           ? '<span class="badge">' +
-            num(i === 2 ? data.duplicates.length : data.similar.length) +
+            (needsCheck(i) ? '–' : num(i === 2 ? data.duplicates.length : data.similar.length)) +
             '</span>'
           : '') +
         '</button>',
@@ -132,9 +145,11 @@ function heading() {
   const title = query ? 'ผลการค้นหา' : filter >= 0 ? categories[filter].name : sections[view][0]
   const hint = data.sample
     ? '<span class="tag">ข้อมูลตัวอย่าง</span>'
-    : data.truncated || data.skipped || data.photoErrors || data.textSkipped || data.hashErrors
-      ? '<span class="tag warn">สแกนได้บางส่วน</span>'
-      : ''
+    : data.machine && data.skipped
+      ? '<span class="tag warn">ข้าม ' + num(data.skipped) + ' รายการ</span>'
+      : data.truncated || data.skipped || data.photoErrors || data.textSkipped || data.hashErrors
+        ? '<span class="tag warn">สแกนได้บางส่วน</span>'
+        : ''
   return (
     '<div class="heading"><div><h1>' +
     title +
@@ -226,12 +241,26 @@ function overview() {
   const types = stats.filter((t) => t.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   return (
     '<section class="metrics">' +
-    metric('ขนาดรวม', size(total), num(files.length) + ' ไฟล์ที่สแกน', 'hard-drive', '#4969f4', 1) +
-    metric('ขนาดไฟล์ซ้ำ', size(extra), num(copies) + ' สำเนา', 'copy', '#ed8c31', 2) +
+    metric(
+      'ขนาดรวม',
+      size(total),
+      num(data.count ?? files.length) + ' ไฟล์ที่สแกน',
+      'hard-drive',
+      '#4969f4',
+      1,
+    ) +
+    metric(
+      'ขนาดไฟล์ซ้ำ',
+      needsCheck(2) ? 'ตรวจสอบ' : size(extra),
+      needsCheck(2) ? 'ยังไม่ได้ตรวจ' : num(copies) + ' สำเนา',
+      'copy',
+      '#ed8c31',
+      2,
+    ) +
     metric(
       'ภาพคล้ายกัน',
-      num(data.similar.flat().length),
-      num(data.similar.length) + ' กลุ่มที่ควรตรวจ',
+      needsCheck(3) ? 'ตรวจสอบ' : num(data.similar.reduce((n, g) => n + g.length, 0)),
+      needsCheck(3) ? 'ยังไม่ได้ตรวจ' : num(data.similar.length) + ' กลุ่มที่ควรตรวจ',
       'images',
       '#925de8',
       3,
@@ -261,7 +290,10 @@ function overview() {
     '</div></div></section><section class="panel table"><div class="panelhead"><h2>ไฟล์ขนาดใหญ่ที่สุด</h2><div class="grow"></div><button class="link" data-view="1">ดูทั้งหมด ' +
     icon('arrow-right') +
     '</button></div>' +
-    table([...files].sort((a, b) => b.size - a.size).slice(0, 6), false) +
+    table(
+      data.machine ? files.slice(0, 6) : [...files].sort((a, b) => b.size - a.size).slice(0, 6),
+      false,
+    ) +
     '</section>'
   )
 }
@@ -427,7 +459,9 @@ function groups() {
       photos ? 'images' : 'copy-check',
     )
   const summary = photos
-    ? 'ภาพในกลุ่มนี้อาจเป็นคนละภาพกัน กดที่ภาพเพื่อดูขนาดใหญ่ ส่วนไฟล์ที่เหมือนกันอยู่ในเมนูไฟล์ซ้ำ'
+    ? data.machine
+      ? 'อาจมีทั้งภาพเหมือนและภาพที่ต่างกัน กดที่ภาพเพื่อเปิดตรวจสอบก่อนเลือก'
+      : 'ภาพในกลุ่มนี้อาจเป็นคนละภาพกัน กดที่ภาพเพื่อดูขนาดใหญ่ ส่วนไฟล์ที่เหมือนกันอยู่ในเมนูไฟล์ซ้ำ'
     : 'ไฟล์ในกลุ่มเดียวกันมีขนาดและค่าแฮช BLAKE3 ตรงกัน สำเนามีขนาดรวม ' + size(extra) + ' ตามขนาดไฟล์'
   return (
     '<p class="summary">' +
@@ -436,7 +470,7 @@ function groups() {
     list
       .slice(page * 8, page * 8 + 8)
       .map((g, j) => {
-        const set = ids(g),
+        const set = ids(data.machine ? g.slice(0, 8) : g),
           limit = photos ? 6 : 8
         return (
           '<section class="panel group"><div class="panelhead"><h2>กลุ่มที่ ' +
@@ -445,7 +479,11 @@ function groups() {
           g.length +
           (photos ? ' ภาพ' : ' ไฟล์') +
           '</span><div class="grow"></div><small>' +
-          (photos ? 'รวม ' + size(sum(set)) : 'ซ้ำ ' + size(set[0].size * (g.length - 1))) +
+          (photos
+            ? set.length < g.length
+              ? 'กดดูทั้งหมดด้านล่าง'
+              : 'รวม ' + size(sum(set))
+            : 'ซ้ำ ' + size(set[0].size * (g.length - 1))) +
           '</small></div>' +
           (photos
             ? '<div class="gallery">' +
@@ -480,8 +518,79 @@ function groups() {
     paginate(list.length, 8)
   )
 }
+async function machineView(token) {
+  let body
+  const main = $('main')
+  main.innerHTML = heading() + '<p class="summary" role="status">กำลังโหลดรายการ…</p>'
+  try {
+    if (view === 1) {
+      const result = await invoke('computer_page', { query, filter, order, page, subset: machineGroup })
+      if (token !== fetchToken) return
+      const rows = result.rows.map(([id, f]) => (files[id] = decorate(f, id)))
+      body = rows.length
+        ? '<section class="panel table"><div class="panelhead"><h2>' +
+          num(result.count) +
+          ' ไฟล์</h2><div class="grow"></div><small>' +
+          size(result.bytes) +
+          (query ? ' · ค้นจากชื่อและพาธ' : '') +
+          '</small></div>' +
+          table(rows) +
+          paginate(result.count, pageSize) +
+          '</section>'
+        : empty(
+            'ไม่พบไฟล์ที่ตรงกัน',
+            query ? 'ลองค้นด้วยชื่อไฟล์บางส่วนหรือชื่อไดรฟ์' : 'ยังไม่มีไฟล์ประเภทนี้',
+          )
+    } else if (needsCheck(view)) {
+      const photos = view === 3
+      body =
+        '<section class="empty panel">' +
+        icon(photos ? 'images' : 'copy') +
+        '<h2>' +
+        (photos ? 'เปรียบเทียบภาพทุกไดรฟ์' : 'ตรวจไฟล์ซ้ำข้ามไดรฟ์') +
+        '</h2><p>' +
+        (photos
+          ? 'ตรวจภาพ JPEG, PNG, WebP และ BMP ขนาดไม่เกิน 40 MiB ต่อภาพ'
+          : 'เทียบเนื้อหาด้วย BLAKE3 เฉพาะไฟล์ที่มีขนาดเท่ากันและไม่ว่าง') +
+        '</p><button class="primary" data-action="deep">' +
+        icon('search') +
+        (photos ? 'เริ่มเปรียบเทียบภาพ' : 'เริ่มตรวจไฟล์ซ้ำ') +
+        '</button><p>อาจใช้เวลานาน ยกเลิกได้ทุกเมื่อ ไม่มีการลบอัตโนมัติ</p></section>'
+    } else {
+      const list = view === 2 ? data.duplicates : data.similar
+      const ids = list.slice(page * 8, page * 8 + 8).flatMap((g) => g.slice(0, 8))
+      const rows = ids.length ? await invoke('computer_entries', { ids }) : []
+      if (token !== fetchToken) return
+      for (const [id, f] of rows) files[id] = decorate(f, id)
+      body = groups()
+    }
+  } catch (e) {
+    if (token !== fetchToken) return
+    body = empty('อ่านรายการไม่ได้', 'กรุณาสแกนอีกครั้ง')
+    notify(String(e))
+  }
+  main.innerHTML = heading() + body
+  main.scrollTop = 0
+  drawIcons()
+  queuePreviews(main)
+}
 function paint() {
+  ++fetchToken
   nav()
+  if (data.machine && view > 0) return machineView(fetchToken)
+  if (data.noFolder) {
+    document.querySelectorAll('nav button').forEach((b) => (b.disabled = true))
+    $('main').innerHTML =
+      '<section class="empty panel">' +
+      icon('folder-open') +
+      '<h2>เลือกโฟลเดอร์ในเครื่องของคุณ</h2><p>ค้นหาไฟล์ ดูรูปและวิดีโอ หรือตรวจไฟล์ซ้ำในโฟลเดอร์ที่เลือก</p>' +
+      '<button class="primary" data-action="computer">' +
+      icon('hard-drive') +
+      'สแกนทั้งเครื่อง</button>' +
+      '<small>แอปจะไม่ย้ายไฟล์จนกว่าคุณจะเลือกและยืนยัน</small></section>'
+    drawIcons()
+    return
+  }
   $('main').innerHTML =
     heading() +
     (!files.length
@@ -857,6 +966,42 @@ document.addEventListener('click', (e) => {
 })
 
 function details() {
+  if (data.machine) {
+    modal(
+      'รายละเอียดการสแกน',
+      '<p>รวม ' +
+        num(data.count) +
+        ' ไฟล์ · ' +
+        size(total) +
+        '</p>' +
+        data.drives
+          .map(
+            (d) =>
+              '<div class="pair">' +
+              esc(d.root) +
+              ' · ' +
+              num(d.count) +
+              ' ไฟล์ · ข้าม ' +
+              num(d.skipped) +
+              ' รายการ<strong>' +
+              size(d.bytes) +
+              '</strong></div>',
+          )
+          .join('') +
+        '<p>ข้ามไฟล์หรือโฟลเดอร์ที่เข้าไม่ได้ ลิงก์ จุดเชื่อมต่อ ไฟล์ออฟไลน์ ถังรีไซเคิล และ System Volume Information</p>' +
+        '<p>ค้นจากชื่อและพาธ หากต้องการค้นข้อความในไฟล์ ให้เลือกสแกนเฉพาะโฟลเดอร์</p>' +
+        '<p>ไฟล์ซ้ำ · ' +
+        (data.checkedDup
+          ? num(data.duplicates.length) + ' กลุ่ม ข้าม ' + num(data.hashErrors) + ' ไฟล์'
+          : 'ยังไม่ได้ตรวจ') +
+        '<br>ภาพคล้ายกัน · ' +
+        (data.checkedPix
+          ? num(data.similar.length) + ' กลุ่ม ข้าม ' + num(data.photoErrors) + ' ไฟล์'
+          : 'ยังไม่ได้ตรวจ') +
+        '</p>',
+    )
+    return
+  }
   const items = [
     ['ไฟล์ที่สแกน', num(files.length)],
     ['ไฟล์ที่ค้นหาเนื้อหาได้', num(data.indexed)],
@@ -880,7 +1025,9 @@ function help() {
   modal(
     'วิธีใช้งาน',
     '<p><b>' +
-      (!invoke ? 'ตัวอย่างสำหรับลองใช้งาน' : 'เริ่มจากปุ่ม “เลือกโฟลเดอร์”') +
+      (!invoke
+        ? 'ตัวอย่างสำหรับลองใช้งาน'
+        : 'ปุ่ม “ทั้งเครื่อง” ค้นจากชื่อและพาธทุกไดรฟ์ภายใน กด “ไฟล์ซ้ำ” หรือ “ภาพคล้ายกัน” เพื่อเริ่มตรวจเนื้อหาแยกต่างหาก ใช้ “เลือกโฟลเดอร์” เพื่อค้นข้อความในไฟล์') +
       '</b> ' +
       (!invoke
         ? 'หน้านี้ใช้ข้อมูลและคลิปจำลอง หากต้องการดูไฟล์ในเครื่อง ให้เปิด Vortex.exe บน Windows'
@@ -888,16 +1035,20 @@ function help() {
       '</p><p><b>ค้นหา</b> กด Ctrl K แล้วพิมพ์ชื่อไฟล์หรือข้อความ กดชื่อไฟล์เพื่อเปิดดูรูปหรือเล่นคลิป ใช้ปุ่มลูกศรซ้ายขวาเพื่อเปลี่ยนไฟล์ และกด Esc เพื่อปิด</p><p><b>แผนที่การใช้พื้นที่</b> กดพื้นที่สีเพื่อดูไฟล์แต่ละประเภท ขนาดไฟล์อาจต่างจากพื้นที่ดิสก์ที่ใช้จริง</p><p><b>ตรวจไฟล์ซ้ำ</b> แอปเทียบค่าแฮชเพื่อหาไฟล์ซ้ำ ส่วนภาพคล้ายกันเป็นผลประมาณจากลักษณะภาพ ควรเปิดเปรียบเทียบด้วยตาอีกครั้ง</p>',
   )
 }
-async function start(refresh, startup = false) {
+async function start(refresh, startup = false, whole = false, deep = false) {
   if (scanning) return
   if (!invoke) {
     help()
     return
   }
   scanning = true
+  const machine = whole || (refresh && data.machine)
+  const pictures = view === 3
   modal(
-    'เลือกโฟลเดอร์',
-    '<p id="stage">กำลังรอให้เลือกโฟลเดอร์…</p><progress id="bar"></progress><button id="stop" class="outline" data-action="cancel" hidden>ยกเลิกการสแกน</button>',
+    deep ? (pictures ? 'เปรียบเทียบภาพ' : 'ตรวจไฟล์ซ้ำ') : machine ? 'สแกนทั้งเครื่อง' : 'เลือกโฟลเดอร์',
+    '<p id="stage">' +
+      (deep ? 'กำลังเตรียมข้อมูล…' : machine ? 'กำลังสำรวจไดรฟ์ภายใน…' : 'กำลังรอให้เลือกโฟลเดอร์…') +
+      '</p><progress id="bar"></progress><button id="stop" class="outline" data-action="cancel" hidden>ยกเลิกการสแกน</button>',
   )
   const interval = setInterval(async () => {
     const status = await invoke('progress').catch(() => null)
@@ -911,6 +1062,7 @@ async function start(refresh, startup = false) {
         'กำลังสร้างดัชนีข้อความ',
         'กำลังตรวจไฟล์ซ้ำ',
         'กำลังเปรียบเทียบภาพ',
+        'กำลังจัดเรียงไฟล์',
       ][step] +
       ' · ' +
       num(n) +
@@ -921,11 +1073,32 @@ async function start(refresh, startup = false) {
     } else $('bar').removeAttribute('value')
   }, 220)
   try {
-    const report = await invoke('scan', { refresh, startup })
+    if (deep) {
+      const result = await invoke('analyze_computer', { pictures })
+      if (pictures) {
+        data.checkedPix = true
+        data.photoErrors = result.errors
+        data.similar = result.groups
+      } else {
+        data.checkedDup = true
+        data.hashErrors = result.errors
+        data.duplicates = result.groups
+        extra = result.extra
+        copies = result.groups.reduce((n, g) => n + g.length - 1, 0)
+      }
+      paint()
+      notify('พบ ' + num(result.groups.length) + ' กลุ่ม · ข้าม ' + num(result.errors) + ' ไฟล์')
+      return
+    }
+    const report = machine ? await invoke('scan_computer') : await invoke('scan', { refresh, startup })
     if (report) {
       load(report)
+      await invoke('displayed')
       notify(
-        'สแกนเสร็จแล้ว · ' + num(files.length) + ' ไฟล์' + (report.truncated ? ' · ผลลัพธ์บางส่วน' : ''),
+        'สแกนเสร็จแล้ว · ' +
+          num(data.count ?? files.length) +
+          ' ไฟล์' +
+          (report.truncated ? ' · ผลลัพธ์บางส่วน' : ''),
       )
     }
   } catch (e) {
@@ -963,9 +1136,7 @@ document.addEventListener('click', async (e) => {
   }
   if (d.group != null) {
     const group = (view === 2 ? data.duplicates : data.similar)[+d.group]
-    go(1)
-    matches = new Set(group)
-    paint()
+    go(1, -1, group)
   }
   if (d.reveal != null) {
     try {
@@ -988,6 +1159,12 @@ document.addEventListener('click', async (e) => {
       break
     case 'details':
       details()
+      break
+    case 'computer':
+      start(false, false, true)
+      break
+    case 'deep':
+      start(false, false, false, true)
       break
     case 'choose':
       start(false)
@@ -1021,6 +1198,11 @@ $('query').oninput = () => {
   matches = null
   timer = setTimeout(async () => {
     try {
+      if (data.machine) {
+        machineGroup = null
+        paint()
+        return
+      }
       const q = query.toLowerCase()
       const result = data.sample
         ? files
@@ -1045,11 +1227,17 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape' && query) go(1)
 })
-if (!invoke) $('choose').hidden = true
-load(window.sampleReport())
+if (!invoke) {
+  $('choose').hidden = true
+  load(window.sampleReport())
+} else {
+  $('computer').hidden = false
+  load({ noFolder: true, files: [], duplicates: [], similar: [] })
+}
 async function boot() {
   const mode = await invoke('startup_mode')
-  if (mode === 'sample') return
+  if (mode === 'all') return start(false, false, true)
+  if (mode === 'choose') return start(false)
   await start(false, true)
   if (mode !== 'test') return
   let passed = false
